@@ -1,0 +1,36 @@
+# Variáveis de Compilação
+CC = gcc
+CFLAGS = -Wall -g
+LIB_DIR = ./communication_libs
+INC = -I$(LIB_DIR)
+
+# Arquivos de biblioteca (Objetos)
+# Quando você criar o kermit.c, basta adicionar $(LIB_DIR)/kermit.o aqui
+LIBS_OBJ = $(LIB_DIR)/ethernet.o $(LIB_DIR)/kermit.o ./general_libs/prints.o ./game_engine/engine.c
+
+# Alvos principais
+all: servidor cliente
+
+# Compilação do Servidor
+# Ele depende do servidor.c e do objeto da biblioteca ethernet
+servidor: servidor.c $(LIBS_OBJ)
+	$(CC) $(CFLAGS) $(INC) servidor.c $(LIBS_OBJ) -o servidor
+
+# Compilação do Cliente
+cliente: cliente.c $(LIBS_OBJ)
+	$(CC) $(CFLAGS) $(INC) cliente.c $(LIBS_OBJ) -o cliente
+
+# Regra genérica para compilar os arquivos .c da pasta de libs em .o
+$(LIB_DIR)/%.o: $(LIB_DIR)/%.c $(LIB_DIR)/%.h
+	$(CC) $(CFLAGS) $(INC) -c $< -o $@
+
+# Limpeza dos arquivos temporários
+clean:
+	rm -f servidor cliente $(LIB_DIR)/*.o
+
+# Para rodar de forma prática (ajuste os nomes se necessário)
+run-server:
+	sudo ip netns exec ns1 ./servidor 
+
+run-client:
+	sudo ip netns exec ns2 ./cliente 

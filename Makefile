@@ -1,4 +1,6 @@
+TARGET = redes_t1
+SOURCES = main.c
+LINUX_FLAGS = $(shell pkg-config linux/if_package.h --libs --cflags)
+
 all:
-	gcc main.c -o main
-client:
-	gcc client.c -o client
+	gcc $(SOURCES) -o $(TARGET) $(LINUX_FLAGS)
