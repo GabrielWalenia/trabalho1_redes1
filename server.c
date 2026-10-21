@@ -27,15 +27,19 @@ void error(const char *msg)
 
 int main(int argc, char *argv[])
 {
-    struct sockaddr *addr;
+    int ifindex = if_nametoindex(NOME);
+    struct sockaddr_ll endereco = {0};
+    endereco.sll_family = AF_PACKET;
+    endereco.sll_protocol = htons(ETH_P_ALL);
+    endereco.sll_ifindex = ifindex;
     socklen_t *length_ptr;
     unsigned char *buffer;
     int sockfd = cria_raw_socket(NOME);
     // prepara o soquete para receber conexões
     if (listen(sockfd, 10) < 0)
         return -1;
-    accept(sockfd, addr, length_ptr);
-    recv(sockfd, buffer, 20, 0);
+    accept(sockfd,(struct sockaddr *) &endereco, length_ptr);
+    recv(sockfd, buffer, sizeof(buffer), 0);
     // Falha critica de segurança -> mudar
     printf("%s", buffer);
     return 0;

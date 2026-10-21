@@ -76,11 +76,36 @@ int main(int argc, char *argv[])
     // }
     // close(sockfd);
     // return 0;
-    struct sockaddr *addr;
+
+    /*
+    Formato da mensagem:
+        Preambulo: 7 bytes
+        Marcador inicio: 3 bytes (1 byte?)
+        Endereço destino: 6 bytes
+        Endereço origem : 6 bytes
+        Tamanho: 2 bytes
+        Sequencial: 4 bytes
+        tipo: 4 bytes
+        Dados: 45 a 117 bytes
+        CRC: 4 bytes 
+    
+    */
+
+    int ifindex = if_nametoindex(NOME);
+    struct sockaddr_ll endereco = {0};
+    endereco.sll_family = AF_PACKET;
+    endereco.sll_protocol = htons(ETH_P_ALL);
+    endereco.sll_ifindex = ifindex;
+
     socklen_t length;
     unsigned char buffer[20] = "Oi, tudo bem?";
     int sockfd = cria_raw_socket(NOME);
-    connect(sockfd, addr, length);
-    send(sockfd, buffer, 20, 0);
+
+    if(connect(sockfd, (struct sockaddr *) &endereco, sizeof(endereco)) < 0){
+        fprintf(stderr, "Erro ao criar a conexão");
+        return -1;
+    }
+    
+    send(sockfd, buffer, sizeof(buffer), 0);
     return 0;
 }
