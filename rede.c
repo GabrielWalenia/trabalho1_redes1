@@ -22,39 +22,6 @@ typedef unsigned char BYTE;    // 8 bits
 typedef unsigned short BYTEx2; // 16 bits
 typedef unsigned long BYTEx4;
 
-// How to use sockets?
-
-//     Set up a socket.
-//     Send and Receive the packets.
-//     Close the socket.
-
-// Typical Client Program Using TCP
-
-//     Set up a Socket (Prepare to communicate)
-//         Create a socket
-//         Determine server IP address and port number
-//         Initiate the connection to the server
-//     Send and receive packets (Exchange data with the server)
-//         Write data (i.e., request) to the socket
-//         Read data (i.e., response) from the socket
-//         Do stuff with the data (e.g., display a Web page)
-//     Close the socket.
-
-// Typical Server Program Using TCP
-
-//     Set up a Socket (Prepare to communicate)
-//         Create a socket s_listen (i.e., the listening socket)
-//         Associate server’s IP address and port no. with the socket
-//     Wait to hear from a client
-//         Indicate how many connections can be pending on the socket
-//         Accept an incoming connection from a client, create a new socket s_new for the client.
-//     Send and receive packets (Exchange data with the client over the new socket s_new)
-//         Read data (i.e., client request) from the socket
-//         Handle the request
-//         Write data (i.e., server response) to the socket
-//         Close the socket s_new
-//     Repeat 2.2-3.4 with the next connection request
-
 long long timestamp()
 {
     struct timeval tp;
@@ -68,8 +35,7 @@ int protocolo_e_valido(char *buffer, int tamanho_buffer)
     {
         return 0;
     }
-    // insira a sua validação de protocolo aqui
-    return buffer[0] == 0x7f;
+    return buffer[0] == DELIMITADOR;
 }
 
 int cria_raw_socket(char *nome_interface_rede)
@@ -110,12 +76,16 @@ int cria_raw_socket(char *nome_interface_rede)
 }
 
 // TODO: Fazer o timeout
-int envia_mensagem(int soquete, unsigned char *m, unsigned int tamanho)
+int envia_mensagem(int soquete, unsigned char *origem,
+    unsigned char *destino, struct mensagem m, unsigned short tamanho)
 {
-    if (soquete == -1 || m == NULL)
+    if (soquete == -1)
         return -1;
 
-    ssize_t num_bytes = send(soquete, m, tamanho, 0);
+    struct pacote p;
+
+    criar_pacote(&p, origem, destino, m, tamanho);
+    ssize_t num_bytes = send(soquete, &p, sizeof(struct pacote), 0);
     if (num_bytes == -1)
     {
         fprintf(stderr, "Erro ao enviar dados!\n");
@@ -144,9 +114,10 @@ int recebe_mensagem(int soquete, int timeoutMillis, char *buffer, int tamanho_bu
 }
 
 // Le e decodifica a mensagem
-int le_mensagem(unsigned char *mensagem)
-{
-}
+// int le_mensagem(unsigned char *mensagem)
+// {
+//     return 0;
+// }
 
 // fecha o soquete
 int fechar_socket(int soquete)
@@ -181,3 +152,4 @@ unsigned short in_cksum(uint16_t *ptr, int nbytes)
     answer = ~sum;
     return answer;
 }
+

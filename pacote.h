@@ -1,15 +1,19 @@
 #ifndef __PACOTE__
 #define __PACOTE__
 
+#define PACOTE_MAX 128
+#define TAM_DADOS_MAX 117
+
 #define DELIMITADOR 0X7E
 
 #define PREDADOS 3
-#define TAM_DADOS_MAX 15
 #define CRC_SIZE 4
 
 #define TENTATIVAS 5
 
 #define TIMEOUT 5000
+
+#define QUATROBITMAX 0X0F
 
 // Atualizar os tipos
 enum tipos
@@ -22,12 +26,14 @@ enum tipos
   txt = 5,
   jpg = 6,
   mp4 = 7,
-  direita = 10,
-  esquerda = 11,
-  cima = 12,
-  baixo = 13,
   erros = 15,
   fim_transmissao = 16
+};
+
+struct mensagem{
+    unsigned char sequencial;
+    unsigned char tipo;
+    unsigned char dados[117];
 };
 
 struct pacote
@@ -41,12 +47,19 @@ struct pacote
     // unsigned char sequencial;
     // unsigned char tipo;
     // dados tem tamanho variado e contém os campos tipo e sequencia
-    unsigned char *dados;
+    struct mensagem m;
     unsigned int crc;
 };
 
-struct pacote *criar_pacote(unsigned char *conteudo, unsigned short tamanho_dados,
-    unsigned char sequencia, unsigned char tipo);
+int criar_pacote(struct pacote *p, unsigned char *origem, unsigned char *destino,
+     struct mensagem m, unsigned short tamanho_dados);
 int destruir_pacote(struct pacote *p);
 
+int desempacotar(struct pacote *p, unsigned char *conteudo, unsigned short *buffer_size, unsigned char *sequencia, unsigned char *tipo);
+
+int recebe_pacote(int socket, unsigned char *buffer, unsigned short *buffer_size,
+    unsigned char *sequencia, unsigned char *tipo, int timeout);
+
+int envia_pacote(int socket, unsigned char *origem, unsigned char *destino,
+    struct mensagem m, unsigned short tamanho);
 #endif

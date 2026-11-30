@@ -12,20 +12,27 @@ all: servidor cliente
 # Compilação do Servidor
 # Ele depende do servidor.c e do objeto da biblioteca ethernet
 servidor: server.c $(LIBS_OBJ)
-	$(CC) $(CFLAGS) server.c $(LIBS_OBJ) -o servidor
+	$(CC) $(CFLAGS) server.c $(LIBS_OBJ) -o server
 
 # Compilação do Cliente
 cliente: client.c $(LIBS_OBJ)
-	$(CC) $(CFLAGS) client.c $(LIBS_OBJ) -o cliente
+	$(CC) $(CFLAGS) client.c $(LIBS_OBJ) -o client
 
+rede:
+	$(CC) $(CFLAGS) -c rede.c -o rede.o
 
+pacote:
+	$(CC) $(CFLAGS) -c pacote.c -o pacote.o
+
+funcoes:
+	$(CC) $(CFLAGS) -c funcoes.c -o funcoes.o
 # Limpeza dos arquivos temporários
 clean:
-	rm -f servidor cliente pacote.o rede.o
+	rm -f server client pacote.o rede.o
 
 # Para rodar de forma prática (ajuste os nomes se necessário)
 run-server:
-	sudo ip netns exec ns1 ./servidor 
+	sudo ip netns exec ns1 ./server
 
 run-client:
-	sudo ip netns exec ns2 ./cliente 
+	sudo ip netns exec ns2 ./client
