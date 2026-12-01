@@ -58,6 +58,16 @@ int main(int argc, char *argv[])
         return -1;
     }
 
+    do
+    {
+
+        if (tipo == fim_transmissao)
+        {
+            break;
+        }
+
+    } while (1);
+
     envia_ethernet(meu_socket, dados, 0, 0, fim_transmissao);
     printf("Fim\n");
     return 0;

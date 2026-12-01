@@ -37,25 +37,21 @@ int remover_stuffing(unsigned char *origem, int tam_origem,
     return j;
 }
 
-uint8_t crc_8_bit_by_bit(unsigned char *data, size_t len)
+static uint32_t crc32_bit_a_bit(const unsigned char *data, size_t len)
 {
-    uint8_t crc = 0x00;
+    uint32_t crc = 0xFFFFFFFF;
     for (size_t i = 0; i < len; i++)
     {
         crc ^= data[i];
         for (int j = 0; j < 8; j++)
-        {
-            if (crc & 0x80)
-            {
-                crc = (crc << 1) ^ 0x07;
-            }
-            else
-            {
-                crc <<= 1;
-            }
-        }
+            crc = (crc & 1) ? (crc >> 1) ^ 0xEDB88320 : (crc >> 1);
     }
-    return crc;
+    return ~crc;
+}
+
+static inline uint16_t tam_campo_dados(uint16_t tamanho)
+{
+    return tamanho < TAM_DADOS_MIN ? TAM_DADOS_MIN : tamanho;
 }
 
 void empacotar(struct pacote *p, char *conteudo, uint16_t tamanho_dados,
@@ -65,34 +61,36 @@ void empacotar(struct pacote *p, char *conteudo, uint16_t tamanho_dados,
         tamanho_dados = TAM_DADOS_MAX;
 
     memset(p, 0, sizeof(*p));
+
     p->marcador_inicio = DELIMITADOR;
     p->tamanho = tamanho_dados;
-    p->sequencia = sequencia & CINCOBITMAX;
-    p->tipo = tipo & CINCOBITMAX;
+    p->seq_tipo = ((sequencia & QUATROBITMAX) << 4) | (tipo & QUATROBITMAX);
 
     if (tamanho_dados > 0)
         memcpy(p->dadosCRC, conteudo, tamanho_dados);
 
-    // CRC cobre: tamanho, sequencia, tipo e dados
-    p->dadosCRC[tamanho_dados] =
-        crc_8_bit_by_bit((unsigned char *)&p->tamanho, PREDADOS + tamanho_dados);
+    uint16_t campo = tam_campo_dados(tamanho_dados);
+
+    uint32_t crc = crc32_bit_a_bit((unsigned char *)&p->tamanho, PREDADOS + campo);
+    memcpy(&p->dadosCRC[campo], &crc, CRC_SIZE);
 }
 
-int desempacotar(struct pacote *p, unsigned char *conteudo,
-                 unsigned short *buffer_size, unsigned char *sequencia,
-                 unsigned char *tipo)
+int desempacotar(struct pacote *p, unsigned char *conteudo, unsigned short *buffer_size,
+                 unsigned char *sequencia, unsigned char *tipo)
 {
     uint16_t tam = p->tamanho;
-
     if (tam > TAM_DADOS_MAX)
         return ERROR;
 
-    uint8_t crc_calc = crc_8_bit_by_bit((unsigned char *)&p->tamanho, PREDADOS + tam);
-    uint8_t crc_recv = p->dadosCRC[tam];
+    uint16_t campo = tam_campo_dados(tam);
+
+    uint32_t crc_calc = crc32_bit_a_bit((unsigned char *)&p->tamanho, PREDADOS + campo);
+    uint32_t crc_recv;
+    memcpy(&crc_recv, &p->dadosCRC[campo], CRC_SIZE);
 
     if (crc_recv != crc_calc)
     {
-        printf("CRC RECEBIDO %d CRC CALCULADO %d\n", crc_recv, crc_calc);
+        printf("CRC RECEBIDO %u CRC CALCULADO %u\n", crc_recv, crc_calc);
         if (tipo)
             *tipo = NACK;
         return ERROR;
@@ -101,17 +99,13 @@ int desempacotar(struct pacote *p, unsigned char *conteudo,
     if (buffer_size)
         *buffer_size = tam;
     if (sequencia)
-        *sequencia = p->sequencia & CINCOBITMAX;
+        *sequencia = (p->seq_tipo >> 4) & QUATROBITMAX;
     if (tipo)
-        *tipo = p->tipo & CINCOBITMAX;
+        *tipo = p->seq_tipo & QUATROBITMAX;
     memcpy(conteudo, p->dadosCRC, tam);
 
     return NOERROR;
 }
-// int destruir_pacote(struct pacote *p)
-// {
-//     return 0;
-// }
 
 ssize_t envia_ethernet(int socket, char *buffer, uint16_t buffer_size,
                        uint16_t sequencia, uint16_t tipo)
@@ -121,12 +115,10 @@ ssize_t envia_ethernet(int socket, char *buffer, uint16_t buffer_size,
 
     empacotar(&p, buffer, buffer_size, sequencia, tipo);
 
-    // bytes úteis: tudo até o início dos dados + dados + CRC
-    int tam_util = offsetof(struct pacote, dadosCRC) + p.tamanho + CRC_SIZE;
+    int tam_util = CABECALHO + tam_campo_dados(p.tamanho) + CRC_SIZE;
     int tamanho_pacote = aplicar_stuffing((unsigned char *)&p, tam_util, stuffed_pacote);
 
-    // Acho que aqui está errado
-    return send(socket, stuffed_pacote, tamanho_pacote < 14 ? 14 : tamanho_pacote, 0);
+    return send(socket, stuffed_pacote, tamanho_pacote, 0);
 }
 
 int recebe_ethernet(int socket, unsigned char *buffer, unsigned short *buffer_size,
