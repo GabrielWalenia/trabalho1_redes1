@@ -2,75 +2,162 @@
 #include <sys/socket.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdint.h>
 
 #include "rede.h"
 #include "pacote.h"
 
-int inicia_conexão(int meu_socket, unsigned char *buf, unsigned short *tamanho_recebido, 
-    unsigned char *sequencial, unsigned char *tipo){
+int inicia_conexão(int meu_socket, char *buf, uint16_t *tamanho_recebido, uint8_t *sequencia, uint8_t *tipo)
+{
 
     ssize_t recebido;
     ssize_t enviado;
     int tentativas = 1;
 
-    do{
-        recebido = recebe_pacote(meu_socket, buf, tamanho_recebido, sequencial, tipo, TIMEOUT);
-    }while(recebido == -1 || *tipo != inicializacao);
+    do
+    {
+        recebido = recebe_ethernet(meu_socket, buf, tamanho_recebido, sequencia, tipo, TIMEOUT);
+        if (recebido == ERROR)
+        {
+            fprintf(stderr, "ERRO AO ENVIAR PACOTE DE INICIALIZACAO\n");
+        }
+        else if (recebido != ERROR && *tipo == inicializacao)
+        {
+            break;
+        }
 
+        if (tentativas >= 5)
+        {
+            fprintf(stderr, "limite de timeouts excedido\n");
+            return -1;
+        }
+        tentativas++;
+    } while (recebido == ERROR || *tipo != inicializacao);
+
+    enviado = envia_ethernet(meu_socket, buf, 0, 0, ACK);
+    if (enviado == ERROR)
+    {
+        printf("Erro ao enviar ACK\n");
+        return ERROR;
+    }
+    else
+    {
+        printf("ACK enviado, inicializacao confirmada!\n");
+    }
+    return NOERROR;
 }
+
 int main(int argc, char *argv[])
 {
 
-      FILE *aux;
+    FILE *aux;
     char caminho_arquivo[100] = "./recebidos/";
-    unsigned short tamanho_recebido;
-    unsigned char sequencial, tipo;
+    uint16_t tamanho_recebido;
+    uint8_t sequencia, tipo;
     ssize_t codigo_de_retorno;
     ssize_t enviado;
-    int pacman_campo_visao = 1;
-    int recompensas = 6;
-    int pacman_passos = 0;
     int recebeu_dados = 0;
-    char direcao;
 
-  // Agora você poderia usar recv() para ler os pacotes...
-  char buf[TAM_DADOS_MAX];
+    char buf[TAM_DADOS_MAX];
 
-    // if(argc < 2){
-    //     fprintf(stderr, "USO: ./client <ip_da_maquina>");
-    //     return 1;
-    // }
+    int meu_socket = cria_raw_socket("veth2");
 
-    // printf("Origem: %s\n", argv[1]);
-    // printf("Destino: %s\n", argv[2]);
-
-    // unsigned char origem[6];
-    // unsigned char destino[6];
-    // int recebeu_dados = 0;
-    // memcpy(origem, argv[1], 6);
-    // memcpy(destino, argv[2], 6);
-
-    int sock_fd = cria_raw_socket("veth2");
-    // struct mensagem m;
-
-    // m.dados[0] = 'O';
-    // m.dados[1] = 'i';
-    // m.dados[2] = '\0';
-    // m.tipo = txt;
-    // m.sequencial = 0;
-
-    // ssize_t enviado = envia_mensagem(sock_fd, origem, destino, m, 3);
-
-    // while(tipo != fim_transmissao){
-    //     recebeu_dados = 0;
-    // }
-
-    if (inicia_conexão(sock_fd, buf, &tamanho_recebido, &sequencial, &tipo) == -1)
+    if (inicia_conexão(meu_socket, buf, &tamanho_recebido, &sequencia, &tipo) == ERROR)
     {
         fprintf(stderr, "ERRO AO INICIAR CONEXAO, ABORTANDO...\n");
         exit(-1);
     }
 
-    fechar_socket(sock_fd);
+    while (tipo != fim_transmissao)
+    {
+        if (codigo_de_retorno == ERROR)
+        {
+            continue;
+        }
+
+        if (tipo == fim_transmissao)
+        {
+            break;
+        }
+        switch (tipo)
+        {
+        case txt:
+            strcat(caminho_arquivo, buf);
+            aux = fopen(caminho_arquivo, "wb");
+
+            if (!aux)
+            {
+                perror("ERRO AO ABRIR NOVO ARQUIVO");
+                break;
+            }
+            recebeu_dados = 1;
+            recebe_ethernet(meu_socket, buf, &tamanho_recebido, &sequencia, &tipo, TIMEOUT);
+            fwrite(buf, tamanho_recebido, 1, aux);
+            while (tamanho_recebido == TAM_DADOS_MAX)
+            {
+                envia_ethernet(meu_socket, buf, 0, 0, ACK);
+                recebe_ethernet(meu_socket, buf, &tamanho_recebido, &sequencia, &tipo, TIMEOUT);
+                fwrite(buf, tamanho_recebido, 1, aux);
+            }
+
+            envia_ethernet(meu_socket, buf, 0, 0, ACK);
+            fclose(aux);
+            memset(caminho_arquivo, 0, 100);
+            strcpy(caminho_arquivo, "./recebidos/");
+            break;
+
+        case jpg:
+            strcat(caminho_arquivo, buf);
+            aux = fopen(caminho_arquivo, "wb");
+
+            if (!aux)
+            {
+                perror("ERRO AO ABRIR NOVO ARQUIVO");
+                break;
+            }
+            recebeu_dados = 1;
+            recebe_ethernet(meu_socket, buf, &tamanho_recebido, &sequencia, &tipo, TIMEOUT);
+            fwrite(buf, tamanho_recebido, 1, aux);
+            while (tamanho_recebido == TAM_DADOS_MAX)
+            {
+                envia_ethernet(meu_socket, buf, 0, 0, ACK);
+                recebe_ethernet(meu_socket, buf, &tamanho_recebido, &sequencia, &tipo, TIMEOUT);
+                fwrite(buf, tamanho_recebido, 1, aux);
+            }
+            envia_ethernet(meu_socket, buf, 0, 0, ACK);
+            fclose(aux);
+            memset(caminho_arquivo, 0, 100);
+            strcpy(caminho_arquivo, "./recebidos/");
+            break;
+        case mp4:
+            strcat(caminho_arquivo, buf);
+            aux = fopen(caminho_arquivo, "wb");
+
+            if (!aux)
+            {
+                perror("ERRO AO ABRIR NOVO ARQUIVO");
+                break;
+            }
+            recebeu_dados = 1;
+            recebe_ethernet(meu_socket, buf, &tamanho_recebido, &sequencia, &tipo, TIMEOUT);
+            fwrite(buf, tamanho_recebido, 1, aux);
+            while (tamanho_recebido == TAM_DADOS_MAX)
+            {
+                envia_ethernet(meu_socket, buf, 0, 0, ACK);
+                recebe_ethernet(meu_socket, buf, &tamanho_recebido, &sequencia, &tipo, TIMEOUT);
+                fwrite(buf, tamanho_recebido, 1, aux);
+            }
+            envia_ethernet(meu_socket, buf, 0, 0, ACK);
+            fclose(aux);
+            memset(caminho_arquivo, 0, 100);
+            strcpy(caminho_arquivo, "./recebidos/");
+            break;
+
+        default:
+            break;
+        }
+    }
+
+    fechar_socket(meu_socket);
     return 0;
 }

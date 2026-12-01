@@ -75,25 +75,25 @@ int cria_raw_socket(char *nome_interface_rede)
     return soquete;
 }
 
-// TODO: Fazer o timeout
-int envia_mensagem(int soquete, unsigned char *origem,
-    unsigned char *destino, struct mensagem m, unsigned short tamanho)
-{
-    if (soquete == -1)
-        return -1;
+// int envia_mensagem(int soquete, unsigned char *origem,
+//     unsigned char *destino, unsigned short tamanho, unsigned char *sequencia,
+//     unsigned char *tipo, unsigned char *dados)
+// {
+//     if (soquete == -1)
+//         return -1;
 
-    struct pacote p;
+//     struct pacote p;
 
-    criar_pacote(&p, origem, destino, m, tamanho);
-    ssize_t num_bytes = send(soquete, &p, sizeof(struct pacote), 0);
-    if (num_bytes == -1)
-    {
-        fprintf(stderr, "Erro ao enviar dados!\n");
-        return -1;
-    }
+//     criar_pacote(&p, origem, destino, tamanho, sequencia, tipo, dados);
+//     ssize_t num_bytes = send(soquete, &p, sizeof(struct pacote), 0);
+//     if (num_bytes == -1)
+//     {
+//         fprintf(stderr, "Erro ao enviar dados!\n");
+//         return -1;
+//     }
 
-    return 0;
-}
+//     return 0;
+// }
 
 // recebe a mensagem no soquete com timeout no buffer com o tamanho
 int recebe_mensagem(int soquete, int timeoutMillis, char *buffer, int tamanho_buffer)
@@ -110,14 +110,8 @@ int recebe_mensagem(int soquete, int timeoutMillis, char *buffer, int tamanho_bu
             return bytes_lidos;
         }
     } while (timestamp() - comeco <= timeoutMillis);
-    return 0;
+    return -1;
 }
-
-// Le e decodifica a mensagem
-// int le_mensagem(unsigned char *mensagem)
-// {
-//     return 0;
-// }
 
 // fecha o soquete
 int fechar_socket(int soquete)
@@ -130,26 +124,3 @@ int fechar_socket(int soquete)
     close(soquete);
     return 0;
 }
-
-unsigned short in_cksum(uint16_t *ptr, int nbytes)
-{
-    register long sum = 0;
-    uint16_t oddbyte;
-    register uint16_t answer;
-    while (nbytes > 1)
-    {
-        sum += *ptr++;
-        nbytes -= 2;
-    }
-    if (nbytes == 1)
-    {
-        oddbyte = 0;
-        *((unsigned char *)&oddbyte) = *(unsigned char *)ptr;
-        sum += oddbyte;
-    }
-    sum = (sum >> 16) + (sum & 0xffff);
-    sum += (sum >> 16);
-    answer = ~sum;
-    return answer;
-}
-

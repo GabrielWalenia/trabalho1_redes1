@@ -1,55 +1,64 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/socket.h>
 #include <stdint.h>
 #include <string.h>
+#include <stdint.h>
 #include "rede.h"
 #include "pacote.h"
 
-int inicia_conexão(int meu_socket, char *buf, uint16_t *tamanho_recebido, uint16_t *sequencia, uint16_t *tipo)
+int inicia_conexao(int meu_socket, char *buf, uint16_t *tamanho_recebido,
+                   uint8_t *sequencia, uint8_t *tipo)
 {
     ssize_t recebido;
-	ssize_t enviado;
-	int tentativas = 0;
-    do
-	{
-        enviado = envia_pacote(meu_socket, buf, 0, 0, inicializacao);
+    ssize_t enviado;
+    int tentativas = 0;
 
-    }while(enviado == ERROR || recebido == ERROR || *tipo != ACK);
+    do
+    {
+        enviado = envia_ethernet(meu_socket, buf, 0, 0, inicializacao);
+        if (enviado == ERROR)
+        {
+            fprintf(stderr, "ERRO AO ENVIAR PACOTE DE INICIALIZACAO\n");
+        }
+        else
+        {
+            fprintf(stderr, "ESPERANDO RESPOSTA...\n");
+            recebido = recebe_ethernet(meu_socket, buf, tamanho_recebido, sequencia, tipo, TIMEOUT);
+            if (recebido != ERROR && *tipo == ACK)
+            {
+                break;
+            }
+        }
+        if (tentativas >= 5) // tenta enviar 5 vezes
+        {
+            fprintf(stderr, "ERRO AO ENVIAR PACOTE DE INICIALIZACAO, NUMERO DE TENTATIVAS EXCEDIDO\n");
+
+            exit(-1);
+        }
+        tentativas++;
+    } while (enviado == ERROR || recebido == ERROR || *tipo != ACK);
 
     return NOERROR;
 }
+
 int main(int argc, char *argv[])
 {
+    int meu_socket = cria_raw_socket("veth1");
 
-    // uint16_t buffer_size;
-	// uint16_t sequencia = 0;
-	// uint16_t tipo;
-    // int bytes_lidos = 0;
+    uint16_t tamanho;
+    uint8_t sequencia = 0;
+    uint8_t tipo;
 
-	// char dados[117] = {0};
-    // char origem[6];
-    // char destino[6];
+    char dados[TAM_DADOS_MAX] = {0};
 
-    // int sock_fd = cria_raw_socket("veth1");
-    // struct pacote p;
-    
+    if (inicia_conexao(meu_socket, dados, &tamanho, &sequencia, &tipo) == ERROR)
+    {
+        fprintf(stderr, "ERRO AO INICIAR A CONEXAO\n");
+        return -1;
+    }
 
-    // do
-    // {
-    //     bytes_lidos = recv(sock_fd, &p, sizeof(struct pacote), 0);
-    // } while (bytes_lidos <= 0);
-    // printf("Executou1!\n");
-
-    // memcpy(dados, p.m.dados, 3);
-    // memcpy(origem, p.endereco_origem, 6);
-    // memcpy(destino, p.endereco_destino, 6);
-    // printf("%s\n", origem);
-    // printf("%s\n", p.endereco_destino);
-    // printf("%s\n", dados);
-    // printf("%d\n", p.crc);
-
-    // fechar_socket(sock_fd);
-
-
+    envia_ethernet(meu_socket, dados, 0, 0, fim_transmissao);
+    printf("Fim\n");
     return 0;
 }
