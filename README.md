@@ -4,10 +4,10 @@ Para executar:
 sudo ./setup
 
 inicializar primeiro o servidor:
-sudo ip netns exec ns1 ./server <ip da maquina>
+sudo ip netns exec ns1 ./server
 
 inicializar depois o cliente:
-sudo ip netns exec ns2 ./client <ip da maquina>
+sudo ip netns exec ns2 ./client
 
 TO DO:
 Estabelecer conexão V
