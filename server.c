@@ -55,6 +55,7 @@ int main(int argc, char *argv[])
     char dados[TAM_DADOS_MAX] = {0};
     char buf[TAM_DADOS_MAX] = {0};
     char *ret;
+    long tam = 0;
     if (inicia_conexao(meu_socket, dados, &tamanho, &sequencia, &tipo) == ERROR)
     {
         fprintf(stderr, "ERRO AO INICIAR A CONEXAO\n");
@@ -112,7 +113,75 @@ int main(int argc, char *argv[])
             break;
 
         case get:
-            func_GET(meu_socket, NULL);
+            char nome_arquivo[TAM_DADOS_MAX];
+            memcpy(nome_arquivo, dados, strlen(dados));
+
+            tam = retorna_tamanho(dados);
+
+            memset(dados, 0, sizeof(dados));
+
+            if (tam < 0)
+            {
+                envia_ethernet(meu_socket, dados, 0, sequencia, NACK);
+            }
+            else
+            {
+                memcpy(dados, &tam, sizeof(tam));
+
+                envia_ethernet(
+                    meu_socket,
+                    dados,
+                    sizeof(tam),
+                    sequencia,
+                    tamanho_arquivo);
+
+                recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
+
+                if (tipo == OK)
+                {
+                    FILE *arquivo = fopen(nome_arquivo, "rb");
+
+                    if (arquivo == NULL)
+                    {
+                        perror("Erro ao abrir arquivo");
+                        envia_ethernet(meu_socket, dados, 0, sequencia, NACK);
+                        break;
+                    }
+
+                    unsigned char buffer[117];
+                    unsigned char i = 0;
+                    size_t bytes_lidos;
+
+                    while ((bytes_lidos = fread(buffer, 1, sizeof(buffer), arquivo)) > 0)
+                    {
+                        if (i >= 16)
+                            i = 0;
+
+                        // Envia dados ou não?
+                        if (feof(arquivo))
+                        {
+                            envia_ethernet(meu_socket, dados, 0, 0, fim_transmissao);
+                            // recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
+                        }
+
+                        envia_ethernet(meu_socket, buffer, sizeof(buffer), i, dados_arquivo);
+                        recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
+                        if (tipo == NACK)
+                        {
+                            fseek(arquivo, -bytes_lidos, SEEK_CUR);
+                        }
+                        else
+                        {
+                            i++;
+                        }
+                    }
+                }
+                else
+                {
+                    printf("ERRO!\n");
+                }
+            }
+
             break;
 
         case mostrar_tela:

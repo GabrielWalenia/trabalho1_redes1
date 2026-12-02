@@ -2,6 +2,7 @@
 #include <unistd.h>
 #include <dirent.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include "funcoes.h"
 #include "rede.h"
 #include "pacote.h"
@@ -103,6 +104,20 @@ int func_PUT(int socket, char *caminho)
     return 0;
 }
 
+long retorna_tamanho(char *nomeArquivo)
+{
+    if (!nomeArquivo)
+    {
+        return -1;
+    }
+
+    struct stat status;
+
+    stat(nomeArquivo, &status);
+
+    return status.st_size;
+}
+
 int func_GET(int socket, char *nomeArquivo)
 {
     FILE *arquivo = fopen(nomeArquivo, "wb");
@@ -114,6 +129,13 @@ int func_GET(int socket, char *nomeArquivo)
     }
 
     struct pacote p;
+
+    // fseek(arquivo, 0, SEEK_SET);
+    // while (!feof(documento))
+    // {
+    //     bytes = fread(buffer, 1, BUFFER_SIZE, documento);
+    //     fwrite(buffer, 1, bytes, biblioteca);
+    // }
 
     while (1)
     {

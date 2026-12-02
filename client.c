@@ -179,8 +179,64 @@ int main(int argc, char *argv[])
         // Esses comandos são os mais dificeis de fazer
         else if (strcmp(comando, "get") == 0)
         {
-            envia_ethernet(meu_socket, buf, 0, 0, get);
+
+            if (argumento == NULL || strlen(argumento) == 0)
+            {
+                printf("Uso: get <arquivo>\n");
+                continue;
+            }
+            memset(buf, 0, sizeof(buf));
+
+            envia_ethernet(
+                meu_socket,
+                argumento,
+                strlen(argumento) + 1,
+                0,
+                get);
             recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+
+            if (tipo == NACK)
+            {
+                printf("%d\n", tipo);
+                printf("ERRO\n");
+                continue;
+            }
+
+            long tam_arquivo = 0;
+            memcpy(&tam_arquivo, buf, sizeof(tam_arquivo));
+
+            printf("Tamanho do arquivo: %ld bytes\n", tam_arquivo);
+            envia_ethernet(meu_socket, buf, 0, 0, OK);
+
+            FILE *arquivo = fopen(argumento, "wb");
+
+            if (arquivo == NULL)
+            {
+                perror("Erro ao criar arquivo");
+                return -1;
+            }
+
+            // fseek(arquivo, 0, SEEK_SET);
+            // while (!feof(documento))
+            // {
+            //     bytes = fread(buffer, 1, BUFFER_SIZE, documento);
+            //     fwrite(buffer, 1, bytes, biblioteca);
+            // }
+            fseek(arquivo, 0, SEEK_SET);
+
+            while (tipo != fim_transmissao)
+            {
+                recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+                if (tipo != NACK || tipo != ERRO)
+                {
+                    fwrite(buf, tamanho, 1, arquivo);
+                    envia_ethernet(meu_socket, buf, 0, 0, ACK);
+                }
+                else
+                    envia_ethernet(meu_socket, buf, 0, 0, NACK);
+                // bytes = fread(buffer, 1, BUFFER_SIZE, documento);
+                //     fwrite(buffer, 1, bytes, biblioteca);
+            }
         }
         else if (strcmp(comando, "put") == 0)
         {

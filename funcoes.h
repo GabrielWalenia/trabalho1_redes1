@@ -18,6 +18,9 @@ int print_dir_atual(char *dir, int tamanho);
 // Mudar os parãmetros se necessario.
 int func_PUT(int socket, char *caminho);
 
+// Retorna o tamanho do arquivo
+long retorna_tamanho(char *nomeArquivo);
+
 // Função para receber arquivos do func_PUT.
 int func_GET(int socket, char *nomeArquivo);
 
