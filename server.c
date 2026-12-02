@@ -54,6 +54,7 @@ int main(int argc, char *argv[])
 
     char dados[TAM_DADOS_MAX] = {0};
     char buf[TAM_DADOS_MAX] = {0};
+    char nome_arquivo[TAM_DADOS_MAX];
     char *ret;
     long tam = 0;
     if (inicia_conexao(meu_socket, dados, &tamanho, &sequencia, &tipo) == ERROR)
@@ -109,11 +110,51 @@ int main(int argc, char *argv[])
             break;
 
         case put:
-            func_PUT(meu_socket, NULL);
+
+            snprintf(nome_arquivo, sizeof(nome_arquivo), "%s", dados);
+
+            envia_ethernet(meu_socket, buf, 0, 0, OK);
+
+            // Enviar nack caso erro
+
+            recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
+
+            long tam_arquivo = 0;
+            memcpy(&tam_arquivo, dados, sizeof(tam_arquivo));
+            printf("Tamanho do arquivo: %ld bytes\n", tam_arquivo);
+
+            envia_ethernet(meu_socket, buf, 0, 0, OK);
+            FILE *arquivo = fopen(nome_arquivo, "wb");
+
+            if (arquivo == NULL)
+            {
+                perror("Erro ao criar arquivo AQUI!");
+                envia_ethernet(meu_socket, buf, 0, 0, NACK);
+                break;
+            }
+
+            envia_ethernet(meu_socket, buf, 0, 0, ACK);
+
+            fseek(arquivo, 0, SEEK_SET);
+
+            while (tipo != fim_transmissao)
+            {
+                printf("Entrou aqui\n");
+                recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+                if (tipo != NACK && tipo != ERRO)
+                {
+                    fwrite(buf, 1, tamanho, arquivo);
+                    envia_ethernet(meu_socket, buf, 0, 0, ACK);
+                }
+                else
+                    envia_ethernet(meu_socket, buf, 0, 0, NACK);
+                // bytes = fread(buffer, 1, BUFFER_SIZE, documento);
+                //     fwrite(buffer, 1, bytes, biblioteca);
+            }
             break;
 
         case get:
-            char nome_arquivo[TAM_DADOS_MAX];
+
             memcpy(nome_arquivo, dados, strlen(dados));
 
             tam = retorna_tamanho(dados);
@@ -126,6 +167,7 @@ int main(int argc, char *argv[])
             }
             else
             {
+                // Pode ter um bug de sequencia aqui
                 memcpy(dados, &tam, sizeof(tam));
 
                 envia_ethernet(

@@ -74,6 +74,8 @@ int main(int argc, char *argv[])
     char *comando;
     char *argumento;
 
+    long tam;
+
     uint16_t tamanho;
 
     while (1)
@@ -240,9 +242,85 @@ int main(int argc, char *argv[])
         }
         else if (strcmp(comando, "put") == 0)
         {
-            envia_ethernet(meu_socket, buf, 0, 0, put);
+            if (argumento == NULL || strlen(argumento) == 0)
+            {
+                printf("Uso: put <arquivo>\n");
+                continue;
+            }
+            memset(buf, 0, sizeof(buf));
+
+            envia_ethernet(
+                meu_socket,
+                argumento,
+                strlen(argumento) + 1,
+                0,
+                put);
             recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+
+            if (tipo != OK)
+            {
+                printf("ERRO\n");
+                continue;
+            }
+
+            tam = retorna_tamanho(argumento);
+
+            memcpy(buf, &tam, sizeof(tam));
+
+            envia_ethernet(
+                meu_socket,
+                buf,
+                sizeof(tam),
+                sequencia,
+                tamanho_arquivo);
+
+            recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, 0);
+
+            if (tipo == OK)
+            {
+                FILE *arquivo = fopen(argumento, "rb");
+
+                if (arquivo == NULL)
+                {
+                    perror("Erro ao abrir arquivo");
+                    envia_ethernet(meu_socket, buf, 0, sequencia, NACK);
+                    break;
+                }
+
+                unsigned char buffer[117];
+                unsigned char i = 0;
+                size_t bytes_lidos;
+
+                while ((bytes_lidos = fread(buffer, 1, sizeof(buffer), arquivo)) > 0)
+                {
+                    if (i >= 16)
+                        i = 0;
+
+                    // Envia dados ou não?
+                    if (feof(arquivo))
+                    {
+                        envia_ethernet(meu_socket, buf, 0, 0, fim_transmissao);
+                        // recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
+                    }
+
+                    envia_ethernet(meu_socket, buffer, sizeof(buffer), i, dados_arquivo);
+                    recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, 0);
+                    if (tipo == NACK)
+                    {
+                        fseek(arquivo, -bytes_lidos, SEEK_CUR);
+                    }
+                    else
+                    {
+                        i++;
+                    }
+                }
+            }
+            else
+            {
+                printf("ERRO\n");
+            }
         }
+
         else if (strcmp(comando, "cwd") == 0)
         {
             envia_ethernet(meu_socket, buf, 0, 0, mostrar_tela);
