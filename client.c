@@ -6,6 +6,7 @@
 
 #include "rede.h"
 #include "pacote.h"
+#include "funcoes.h"
 
 int inicia_conexão(int meu_socket, unsigned char *buf, uint16_t *tamanho_recebido, uint8_t *sequencia, uint8_t *tipo)
 {
@@ -67,6 +68,96 @@ int main(int argc, char *argv[])
     {
         fprintf(stderr, "ERRO AO INICIAR CONEXAO, ABORTANDO...\n");
         exit(-1);
+    }
+
+    char entrada[256];
+    char *comando;
+    char *argumento;
+
+    uint16_t tamanho;
+
+    while (1)
+    {
+        printf("ftp> ");
+        fflush(stdout);
+
+        if (fgets(entrada, sizeof(entrada), stdin) == NULL)
+            break;
+
+        entrada[strcspn(entrada, "\n")] = '\0';
+
+        comando = strtok(entrada, " \t");
+
+        if (comando == NULL)
+            continue;
+
+        argumento = strtok(NULL, "");
+
+        // Comandos locais
+        if (strcmp(comando, "lls") == 0)
+        {
+            executa_lls();
+        }
+        else if (strcmp(comando, "lcd") == 0)
+        {
+            executa_lcd(argumento);
+        }
+
+        // Encerramento local
+        else if (strcmp(comando, "exit") == 0 ||
+                 strcmp(comando, "quit") == 0)
+        {
+            envia_ethernet(meu_socket, buf, 0, 0, fim_transmissao);
+            break;
+        }
+        else if (strcmp(comando, "help") == 0)
+        {
+            printf("USO:\ncd <diretorio>\nls\nget\nput\nlcd\nlls");
+        }
+
+        else if (strcmp(comando, "ls") == 0)
+        {
+            if (argc < 2)
+            {
+                fprintf(stderr, "Uso: cd <dir>");
+                return 1;
+            }
+            memcpy(buf, argv[1], strlen(argv[1]));
+            envia_ethernet(meu_socket, buf, strlen(argv[1]), 0, ls);
+            recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+        }
+        else if (strcmp(comando, "cd") == 0)
+        {
+            do
+            {
+                envia_ethernet(meu_socket, buf, 0, 0, cd);
+                recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+            } while (tipo != NACK);
+        }
+        else if (strcmp(comando, "get") == 0)
+        {
+            envia_ethernet(meu_socket, buf, 0, 0, get);
+            recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+        }
+        else if (strcmp(comando, "put") == 0)
+        {
+            envia_ethernet(meu_socket, buf, 0, 0, put);
+            recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+        }
+        else if (strcmp(comando, "cwd") == 0)
+        {
+            envia_ethernet(meu_socket, buf, 0, 0, mostrar_tela);
+            recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+            if (tipo == ACK)
+            {
+                printf("Mensagem recebida com sucesso\n");
+            }
+        }
+
+        else
+        {
+            printf("Comando desconhecido: %s\n", comando);
+        }
     }
 
     fechar_socket(meu_socket);

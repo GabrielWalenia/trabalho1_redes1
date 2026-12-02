@@ -3,15 +3,17 @@
 
 #include <unistd.h>
 #include <dirent.h>
+#include <string.h>
+#include <stdlib.h>
 
 // Muda de diretorio e retorna o caminho do diretorio para o qual mudou.
 // Em caso de erro, não muda de diretorio e retorna o caminho do diretorio atual.
-char* func_CD(char* caminho, char *buf);
+char *func_CD(char *caminho, char *buf);
 
 // Escreve na tela o conteúdo de um diretorio. Retorna -1 em caso de erro.
-int func_LS(char* caminho);
+int func_LS(char *caminho);
 
-void print_dir_atual (char *buf);
+void print_dir_atual(char *buf);
 
 // Mudar os parãmetros se necessario.
 int func_PUT(int socket, char *caminho);
@@ -20,9 +22,9 @@ int func_PUT(int socket, char *caminho);
 int func_GET(int socket, char *nomeArquivo);
 
 // Função para mudar e diretorio localmente.
-int func_LCD(int socket, char *nomeArquivo);
+int executa_lcd(char *caminho);
 
 // Função para exibir o conteudo de um diretório localmente.
-int func_LLC(int socket, char *nomeArquivo);
+int executa_lls(void);
 
 #endif
