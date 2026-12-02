@@ -86,7 +86,7 @@ int main(int argc, char *argv[])
 
         entrada[strcspn(entrada, "\n")] = '\0';
 
-        comando = strtok(entrada, " \t");
+        comando = strtok(entrada, " ");
 
         if (comando == NULL)
             continue;
@@ -117,23 +117,66 @@ int main(int argc, char *argv[])
 
         else if (strcmp(comando, "ls") == 0)
         {
-            if (argc < 2)
-            {
-                fprintf(stderr, "Uso: cd <dir>");
-                return 1;
-            }
-            memcpy(buf, argv[1], strlen(argv[1]));
-            envia_ethernet(meu_socket, buf, strlen(argv[1]), 0, ls);
+            memset(buf, 0, sizeof(buf));
+
+            envia_ethernet(meu_socket, buf, 0, 0, ls);
+
             recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+
+            if (tipo == OK)
+            {
+                printf("Mostrando conteudo: \n");
+                printf("%s\n", buf);
+            }
+            else if (tipo == NACK)
+            {
+                printf("Erro: nao foi possivel mostrar o conteudo.\n");
+            }
+            else
+            {
+                printf("Resposta inesperada do servidor.\n");
+            }
         }
+
         else if (strcmp(comando, "cd") == 0)
         {
-            do
+            if (argumento == NULL || strlen(argumento) == 0)
             {
-                envia_ethernet(meu_socket, buf, 0, 0, cd);
-                recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
-            } while (tipo != NACK);
+                printf("Uso: cd <diretorio>\n");
+                continue;
+            }
+            memset(buf, 0, sizeof(buf));
+
+            envia_ethernet(
+                meu_socket,
+                argumento,
+                strlen(argumento) + 1,
+                0,
+                cd);
+
+            recebe_ethernet(
+                meu_socket,
+                buf,
+                &tamanho,
+                &sequencia,
+                &tipo,
+                TIMEOUT);
+            if (tipo == OK)
+            {
+                printf("Diretorio alterado com sucesso!\n");
+                printf("Novo diretorio: %s\n", buf);
+            }
+            else if (tipo == NACK)
+            {
+                printf("Erro: nao foi possivel alterar o diretorio.\n");
+            }
+            else
+            {
+                printf("Resposta inesperada do servidor.\n");
+            }
         }
+
+        // Esses comandos são os mais dificeis de fazer
         else if (strcmp(comando, "get") == 0)
         {
             envia_ethernet(meu_socket, buf, 0, 0, get);
@@ -148,8 +191,9 @@ int main(int argc, char *argv[])
         {
             envia_ethernet(meu_socket, buf, 0, 0, mostrar_tela);
             recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
-            if (tipo == ACK)
+            if (tipo == OK)
             {
+                printf("Caminho no servidor %s\n", buf);
                 printf("Mensagem recebida com sucesso\n");
             }
         }

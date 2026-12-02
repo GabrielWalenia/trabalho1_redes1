@@ -8,12 +8,12 @@
 
 // Muda de diretorio e retorna o caminho do diretorio para o qual mudou.
 // Em caso de erro, não muda de diretorio e retorna o caminho do diretorio atual.
-char *func_CD(char *caminho, char *buf);
+char *func_CD(char *caminho, char *buf, size_t tamanho);
 
 // Escreve na tela o conteúdo de um diretorio. Retorna -1 em caso de erro.
-int func_LS(char *caminho);
+int func_LS(const char *caminho, char *buf, size_t tamanho);
 
-void print_dir_atual(char *buf);
+int print_dir_atual(char *dir, int tamanho);
 
 // Mudar os parãmetros se necessario.
 int func_PUT(int socket, char *caminho);

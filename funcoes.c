@@ -3,52 +3,80 @@
 #include <dirent.h>
 #include <sys/socket.h>
 #include "funcoes.h"
+#include "rede.h"
 #include "pacote.h"
 
-void print_dir_atual(char *buf)
+int print_dir_atual(char *dir, int tamanho)
 {
 
-    char *atual = getcwd(buf, sizeof(buf));
-    printf("%s\n", atual);
+    if (dir == NULL || tamanho == 0)
+        return ERROR;
+
+    if (getcwd(dir, tamanho) == NULL)
+    {
+        perror("Erro ao obter diretorio atual\n");
+        return ERROR;
+    }
+
+    return NOERROR;
 }
 
-char *func_CD(char *caminho, char *buf)
+char *func_CD(char *caminho, char *buf, size_t tamanho)
 {
+    if (caminho == NULL || buf == NULL)
+        return NULL;
 
     if (chdir(caminho) == 0)
     {
-        return (getcwd(buf, sizeof(buf)));
+        return (getcwd(buf, tamanho));
     }
     else
     {
         perror("Erro ao mudar de diretorio");
+        return NULL;
     }
-
-    return (getcwd(buf, sizeof(buf)));
 }
 
-int func_LS(char *caminho)
+int func_LS(const char *caminho, char *buf, size_t tamanho)
 {
 
     DIR *diretorio;
     struct dirent *entrada;
+    size_t usado = 0;
+
+    if (caminho == NULL || buf == NULL || tamanho == 0)
+        return ERROR;
+
+    buf[0] = '\0';
 
     diretorio = opendir(caminho);
 
     if (diretorio == NULL)
     {
         perror("Erro ao abrir diretorio");
-        return -1;
+        return ERROR;
     }
-
     while ((entrada = readdir(diretorio)) != NULL)
     {
-        printf("%s\n", entrada->d_name);
+        int escrito = snprintf(
+            buf + usado,
+            tamanho - usado,
+            "%s\n",
+            entrada->d_name);
+
+        if (escrito < 0 || escrito >= tamanho - usado)
+        {
+            fprintf(stderr, "Listagem excedeu o tamanho do buffer\n");
+            closedir(diretorio);
+            return ERROR;
+        }
+
+        usado += escrito;
     }
 
     closedir(diretorio);
 
-    return 0;
+    return NOERROR;
 }
 
 int func_PUT(int socket, char *caminho)

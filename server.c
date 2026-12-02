@@ -54,6 +54,7 @@ int main(int argc, char *argv[])
 
     char dados[TAM_DADOS_MAX] = {0};
     char buf[TAM_DADOS_MAX] = {0};
+    char *ret;
     if (inicia_conexao(meu_socket, dados, &tamanho, &sequencia, &tipo) == ERROR)
     {
         fprintf(stderr, "ERRO AO INICIAR A CONEXAO\n");
@@ -71,23 +72,41 @@ int main(int argc, char *argv[])
         switch (tipo)
         {
         case cd:
-
-            char *ret = func_CD(dados, buf);
-            if (ret)
+            printf("Dados: %s\n", dados);
+            ret = func_CD(dados, buf, sizeof(buf));
+            if (ret != NULL)
             {
-                memcpy(dados, ret, TAM_DADOS_MAX);
-                envia_ethernet(meu_socket, dados, strlen(dados), 0, ACK);
-                envia_ethernet(meu_socket, dados, strlen(dados), 0, OK);
+                printf("Diretorio alterado: %s\n", ret);
+
+                memset(dados, 0, sizeof(dados));
+                snprintf(dados, sizeof(dados), "%s", ret);
+
+                envia_ethernet(meu_socket, dados, strlen(dados) + 1, sequencia, OK);
             }
             else
             {
-                envia_ethernet(meu_socket, dados, 0, 0, NACK);
+                envia_ethernet(meu_socket, dados, 0, sequencia, NACK);
             }
             break;
 
         case ls:
-            func_LS(NULL);
+            memset(dados, 0, sizeof(dados));
+
+            if (func_LS(".", dados, sizeof(dados)) == ERROR)
+            {
+                envia_ethernet(meu_socket, dados, 0, sequencia, NACK);
+                break;
+            }
+
+            envia_ethernet(
+                meu_socket,
+                dados,
+                strlen(dados) + 1,
+                sequencia,
+                OK);
+
             break;
+
         case put:
             func_PUT(meu_socket, NULL);
             break;
@@ -97,9 +116,18 @@ int main(int argc, char *argv[])
             break;
 
         case mostrar_tela:
-            // print_dir_atual(dados);
-            printf("Caminho atual\n");
-            envia_ethernet(meu_socket, dados, 0, 0, ACK);
+
+            memset(dados, 0, sizeof(dados));
+
+            if (print_dir_atual(dados, sizeof(dados)) == ERROR)
+            {
+                envia_ethernet(meu_socket, dados, 0, sequencia, NACK);
+                break;
+            }
+
+            printf("Caminho atual: %s\n", dados);
+
+            envia_ethernet(meu_socket, dados, strlen(dados) + 1, sequencia, OK);
         }
 
     } while (1);
