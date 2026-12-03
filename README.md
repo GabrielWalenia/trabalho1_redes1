@@ -15,6 +15,8 @@ Mandar qualquer coisa V
 Criar pacote V
 Mandar Pacote V
 Decifrar pacote V
-Criar comandos
-Criar timeout
+Criar comandos V
+Criar timeout V
+Dividir em várias mensagens V
 Testar
+Corrigir bugs e erros (Não esquecer dos códigos que tem que enviar)

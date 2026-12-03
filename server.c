@@ -3,7 +3,7 @@
 #include <sys/socket.h>
 #include <stdint.h>
 #include <string.h>
-#include <stdint.h>
+#include <stdbool.h>
 
 #include "rede.h"
 #include "pacote.h"
@@ -12,35 +12,42 @@
 int inicia_conexao(int meu_socket, char *buf, uint16_t *tamanho_recebido,
                    uint8_t *sequencia, uint8_t *tipo)
 {
+
     ssize_t recebido;
     ssize_t enviado;
-    int tentativas = 0;
+    int tentativas = 1;
 
     do
     {
-        enviado = envia_ethernet(meu_socket, buf, 0, 0, inicializacao);
-        if (enviado == ERROR)
+        recebido = recebe_ethernet(meu_socket, buf, tamanho_recebido, sequencia, tipo, TIMEOUT);
+        printf("%d\n", recebido);
+        if (recebido == ERROR)
         {
             fprintf(stderr, "ERRO AO ENVIAR PACOTE DE INICIALIZACAO\n");
         }
-        else
+        else if (recebido != ERROR && *tipo == inicializacao)
         {
-            fprintf(stderr, "ESPERANDO RESPOSTA...\n");
-            recebido = recebe_ethernet(meu_socket, buf, tamanho_recebido, sequencia, tipo, TIMEOUT);
-            if (recebido != ERROR && *tipo == ACK)
-            {
-                break;
-            }
+            break;
         }
-        if (tentativas >= 5) // tenta enviar 5 vezes
-        {
-            fprintf(stderr, "ERRO AO ENVIAR PACOTE DE INICIALIZACAO, NUMERO DE TENTATIVAS EXCEDIDO\n");
 
-            exit(-1);
+        if (tentativas >= 5)
+        {
+            fprintf(stderr, "limite de timeouts excedido\n");
+            return -1;
         }
         tentativas++;
-    } while (enviado == ERROR || recebido == ERROR || *tipo != ACK);
+    } while (recebido == ERROR || *tipo != inicializacao);
 
+    enviado = envia_ethernet(meu_socket, buf, 0, 0, ACK);
+    if (enviado == ERROR)
+    {
+        printf("Erro ao enviar ACK\n");
+        return ERROR;
+    }
+    else
+    {
+        printf("ACK enviado, inicializacao confirmada!\n");
+    }
     return NOERROR;
 }
 
@@ -75,6 +82,7 @@ int main(int argc, char *argv[])
         switch (tipo)
         {
         case cd:
+
             printf("Dados: %s\n", dados);
             ret = func_CD(dados, buf, sizeof(buf));
             if (ret != NULL)
@@ -96,7 +104,21 @@ int main(int argc, char *argv[])
 
             DIR *diretorio;
             struct dirent *entrada;
-            size_t usado = 0;
+            char *param = strtok(dados, " ");
+            bool l_flag = false;
+            bool a_flag = false;
+
+            if (param != NULL)
+            {
+                if (strcmp(param, "-l") == 0)
+                {
+                    l_flag = true;
+                }
+                if (strcmp(param, "-a") == 0)
+                {
+                    a_flag = true;
+                }
+            }
 
             buf[0] = '\0';
 
@@ -114,7 +136,9 @@ int main(int argc, char *argv[])
                 if (i >= 16)
                     i = 0;
 
-                memcpy(dados, entrada->d_name, sizeof(dados));
+                memset(dados, 0, sizeof(dados));
+
+                snprintf(dados, sizeof(dados), "%s", entrada->d_name);
                 envia_ethernet(meu_socket,
                                dados,
                                strlen(dados) + 1,
@@ -278,6 +302,6 @@ int main(int argc, char *argv[])
     } while (1);
 
     envia_ethernet(meu_socket, dados, 0, 0, fim_transmissao);
-    printf("Fim\n");
+    // printf("Fim\n");
     return 0;
 }

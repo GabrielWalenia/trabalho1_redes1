@@ -28,7 +28,7 @@ funcoes:
 	$(CC) $(CFLAGS) -c funcoes.c -o funcoes.o
 # Limpeza dos arquivos temporários
 clean:
-	rm -f server client pacote.o rede.o
+	rm -f server client pacote.o rede.o funcoes.o
 
 # Para rodar de forma prática (ajuste os nomes se necessário)
 run-server:

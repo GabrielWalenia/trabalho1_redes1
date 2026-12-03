@@ -108,12 +108,12 @@ int recebe_mensagem(int soquete, int timeoutMillis, char *buffer, int tamanho_bu
         bytes_lidos = recv(soquete, buffer, tamanho_buffer, 0);
         if (protocolo_e_valido(buffer, bytes_lidos))
         {
-            printf("Na função protocolo_e_valido retornou %d\n", bytes_lidos);
+            // printf("Na função protocolo_e_valido retornou %d\n", bytes_lidos);
             return bytes_lidos;
         }
 
     } while (timestamp() - comeco <= timeoutMillis);
-    printf("Na função protocolo_e_valido retornou -1\n");
+    // printf("Na função protocolo_e_valido retornou -1\n");
     return -1;
 }
 

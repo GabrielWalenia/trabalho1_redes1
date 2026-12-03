@@ -38,71 +38,71 @@ char *func_CD(char *caminho, char *buf, size_t tamanho)
     }
 }
 
-int func_LS(const char *caminho, char *buf, size_t tamanho)
-{
+// int func_LS(const char *caminho, char *buf, size_t tamanho)
+// {
 
-    DIR *diretorio;
-    struct dirent *entrada;
-    size_t usado = 0;
+//     DIR *diretorio;
+//     struct dirent *entrada;
+//     size_t usado = 0;
 
-    if (caminho == NULL || buf == NULL || tamanho == 0)
-        return ERROR;
+//     if (caminho == NULL || buf == NULL || tamanho == 0)
+//         return ERROR;
 
-    buf[0] = '\0';
+//     buf[0] = '\0';
 
-    diretorio = opendir(caminho);
+//     diretorio = opendir(caminho);
 
-    if (diretorio == NULL)
-    {
-        perror("Erro ao abrir diretorio");
-        return ERROR;
-    }
-    while ((entrada = readdir(diretorio)) != NULL)
-    {
-        int escrito = snprintf(
-            buf + usado,
-            tamanho - usado,
-            "%s\n",
-            entrada->d_name);
+//     if (diretorio == NULL)
+//     {
+//         perror("Erro ao abrir diretorio");
+//         return ERROR;
+//     }
+//     while ((entrada = readdir(diretorio)) != NULL)
+//     {
+//         int escrito = snprintf(
+//             buf + usado,
+//             tamanho - usado,
+//             "%s\n",
+//             entrada->d_name);
 
-        if (escrito < 0 || escrito >= tamanho - usado)
-        {
-            fprintf(stderr, "Listagem excedeu o tamanho do buffer\n");
-            closedir(diretorio);
-            return ERROR;
-        }
+//         if (escrito < 0 || escrito >= tamanho - usado)
+//         {
+//             fprintf(stderr, "Listagem excedeu o tamanho do buffer\n");
+//             closedir(diretorio);
+//             return ERROR;
+//         }
 
-        usado += escrito;
-    }
+//         usado += escrito;
+//     }
 
-    closedir(diretorio);
+//     closedir(diretorio);
 
-    return NOERROR;
-}
+//     return NOERROR;
+// }
 
-int func_PUT(int socket, char *caminho)
-{
-    FILE *arquivo = fopen(caminho, "rb");
+// int func_PUT(int socket, char *caminho)
+// {
+//     FILE *arquivo = fopen(caminho, "rb");
 
-    if (arquivo == NULL)
-    {
-        perror("Erro ao abrir arquivo");
-        return -1;
-    }
+//     if (arquivo == NULL)
+//     {
+//         perror("Erro ao abrir arquivo");
+//         return -1;
+//     }
 
-    unsigned char buffer[117];
-    size_t bytes_lidos;
+//     unsigned char buffer[117];
+//     size_t bytes_lidos;
 
-    while ((bytes_lidos = fread(buffer, 1, sizeof(buffer), arquivo)) > 0)
-    {
+//     while ((bytes_lidos = fread(buffer, 1, sizeof(buffer), arquivo)) > 0)
+//     {
 
-        // aqui deve ser montada e enviada as mensagens com os bytes lidos
-    }
+//         // aqui deve ser montada e enviada as mensagens com os bytes lidos
+//     }
 
-    fclose(arquivo);
+//     fclose(arquivo);
 
-    return 0;
-}
+//     return 0;
+// }
 
 long retorna_tamanho(char *nomeArquivo)
 {
@@ -118,69 +118,69 @@ long retorna_tamanho(char *nomeArquivo)
     return status.st_size;
 }
 
-int func_GET(int socket, char *nomeArquivo)
-{
-    FILE *arquivo = fopen(nomeArquivo, "wb");
+// int func_GET(int socket, char *nomeArquivo)
+// {
+//     FILE *arquivo = fopen(nomeArquivo, "wb");
 
-    if (arquivo == NULL)
-    {
-        perror("Erro ao criar arquivo");
-        return -1;
-    }
+//     if (arquivo == NULL)
+//     {
+//         perror("Erro ao criar arquivo");
+//         return -1;
+//     }
 
-    struct pacote p;
+//     struct pacote p;
 
-    // fseek(arquivo, 0, SEEK_SET);
-    // while (!feof(documento))
-    // {
-    //     bytes = fread(buffer, 1, BUFFER_SIZE, documento);
-    //     fwrite(buffer, 1, bytes, biblioteca);
-    // }
+//     // fseek(arquivo, 0, SEEK_SET);
+//     // while (!feof(documento))
+//     // {
+//     //     bytes = fread(buffer, 1, BUFFER_SIZE, documento);
+//     //     fwrite(buffer, 1, bytes, biblioteca);
+//     // }
 
-    while (1)
-    {
+//     while (1)
+//     {
 
-        // Recebe pacote
-        ssize_t recebido = recv(
-            socket,
-            &p,
-            sizeof(p),
-            0);
+//         // Recebe pacote
+//         ssize_t recebido = recv(
+//             socket,
+//             &p,
+//             sizeof(p),
+//             0);
 
-        if (recebido < 0)
-        {
-            perror("Erro ao receber mensagem");
-            fclose(arquivo);
-            return -1;
-        }
+//         if (recebido < 0)
+//         {
+//             perror("Erro ao receber mensagem");
+//             fclose(arquivo);
+//             return -1;
+//         }
 
-        // Verifica o tipo da mensagem (tirar como comentario depois de tirar o campo tipo também)
-        // unsigned char tipo = p.tipo;
+//         // Verifica o tipo da mensagem (tirar como comentario depois de tirar o campo tipo também)
+//         // unsigned char tipo = p.tipo;
 
-        // if (tipo == fim_transmissao)
-        //     break;
+//         // if (tipo == fim_transmissao)
+//         //     break;
 
-        // // Escreve o conteúdo do arquivo
-        // size_t escritos = fwrite(
-        //     msg.m->dados,
-        //     1,
-        //     msg.tamanho,
-        //     arquivo);
+//         // // Escreve o conteúdo do arquivo
+//         // size_t escritos = fwrite(
+//         //     msg.m->dados,
+//         //     1,
+//         //     msg.tamanho,
+//         //     arquivo);
 
-        // if (escritos != msg.tamanho)
-        // {
-        //     perror("Erro ao escrever arquivo");
-        //     fclose(arquivo);
-        //     return -1;
-        // }
-    }
+//         // if (escritos != msg.tamanho)
+//         // {
+//         //     perror("Erro ao escrever arquivo");
+//         //     fclose(arquivo);
+//         //     return -1;
+//         // }
+//     }
 
-    fclose(arquivo);
+//     fclose(arquivo);
 
-    printf("Arquivo recebido com sucesso!\n");
+//     printf("Arquivo recebido com sucesso!\n");
 
-    return 0;
-}
+//     return 0;
+// }
 
 int executa_lcd(char *caminho)
 {

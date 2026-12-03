@@ -124,7 +124,7 @@ ssize_t envia_ethernet(int socket, char *buffer, uint16_t buffer_size,
 int recebe_ethernet(int socket, unsigned char *buffer, unsigned short *buffer_size,
                     unsigned char *sequencia, unsigned char *tipo, int timeout)
 {
-    printf("Recebe_ethernet\n");
+    // printf("Recebe_ethernet\n");
 
     unsigned char stuffed_pacote[2 * sizeof(struct pacote)] = {0};
     struct pacote p = {0};
@@ -134,7 +134,7 @@ int recebe_ethernet(int socket, unsigned char *buffer, unsigned short *buffer_si
 
     if (bytes_lidos <= 0)
     {
-        printf("Bytes lidos: %ld\n", bytes_lidos);
+        // printf("Bytes lidos: %ld\n", bytes_lidos);
         memset(buffer, 0, TAM_DADOS_MAX);
         return -1;
     }
