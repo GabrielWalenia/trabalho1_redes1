@@ -57,6 +57,7 @@ int main(int argc, char *argv[])
     char nome_arquivo[TAM_DADOS_MAX];
     char *ret;
     long tam = 0;
+    unsigned char i = 0;
     if (inicia_conexao(meu_socket, dados, &tamanho, &sequencia, &tipo) == ERROR)
     {
         fprintf(stderr, "ERRO AO INICIAR A CONEXAO\n");
@@ -92,20 +93,53 @@ int main(int argc, char *argv[])
             break;
 
         case ls:
-            memset(dados, 0, sizeof(dados));
 
-            if (func_LS(".", dados, sizeof(dados)) == ERROR)
+            DIR *diretorio;
+            struct dirent *entrada;
+            size_t usado = 0;
+
+            buf[0] = '\0';
+
+            diretorio = opendir(".");
+
+            if (diretorio == NULL)
             {
-                envia_ethernet(meu_socket, dados, 0, sequencia, NACK);
+                perror("Erro ao abrir diretorio");
                 break;
             }
+
+            i = 0;
+            while ((entrada = readdir(diretorio)) != NULL)
+            {
+                if (i >= 16)
+                    i = 0;
+
+                memcpy(dados, entrada->d_name, sizeof(dados));
+                envia_ethernet(meu_socket,
+                               dados,
+                               strlen(dados) + 1,
+                               i,
+                               texto_ls);
+                recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
+                if (tipo == NACK)
+                {
+                    seekdir(diretorio, -sizeof(entrada->d_name));
+                }
+                else
+                {
+                    i++;
+                }
+                // printf("%s\n", entrada->d_name);
+            }
+
+            closedir(diretorio);
 
             envia_ethernet(
                 meu_socket,
                 dados,
-                strlen(dados) + 1,
-                sequencia,
-                OK);
+                0,
+                0,
+                fim_transmissao);
 
             break;
 
@@ -139,7 +173,7 @@ int main(int argc, char *argv[])
 
             while (tipo != fim_transmissao)
             {
-                printf("Entrou aqui\n");
+                // printf("Entrou aqui\n");
                 recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
                 if (tipo != NACK && tipo != ERRO)
                 {
@@ -191,7 +225,7 @@ int main(int argc, char *argv[])
                     }
 
                     unsigned char buffer[117];
-                    unsigned char i = 0;
+                    i = 0;
                     size_t bytes_lidos;
 
                     while ((bytes_lidos = fread(buffer, 1, sizeof(buffer), arquivo)) > 0)

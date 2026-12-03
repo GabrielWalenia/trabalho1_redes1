@@ -123,21 +123,31 @@ int main(int argc, char *argv[])
 
             envia_ethernet(meu_socket, buf, 0, 0, ls);
 
-            recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+            // if (tipo == OK)
+            // {
+            //     printf("Mostrando conteudo: \n");
+            //     printf("%s\n", buf);
+            // }
+            // else if (tipo == NACK)
+            // {
+            //     printf("Erro: nao foi possivel mostrar o conteudo.\n");
+            // }
+            // else
+            // {
+            //     printf("Resposta inesperada do servidor.\n");
+            // }
 
-            if (tipo == OK)
+            do
             {
-                printf("Mostrando conteudo: \n");
-                printf("%s\n", buf);
-            }
-            else if (tipo == NACK)
-            {
-                printf("Erro: nao foi possivel mostrar o conteudo.\n");
-            }
-            else
-            {
-                printf("Resposta inesperada do servidor.\n");
-            }
+                recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+                if (tipo != NACK && tipo != ERRO)
+                {
+                    printf("%s\n", buf);
+                    envia_ethernet(meu_socket, buf, 0, 0, ACK);
+                }
+                else
+                    envia_ethernet(meu_socket, buf, 0, 0, NACK);
+            } while (tipo != fim_transmissao);
         }
 
         else if (strcmp(comando, "cd") == 0)
@@ -178,7 +188,6 @@ int main(int argc, char *argv[])
             }
         }
 
-        // Esses comandos são os mais dificeis de fazer
         else if (strcmp(comando, "get") == 0)
         {
 

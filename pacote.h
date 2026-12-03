@@ -30,12 +30,12 @@ enum tipos
     get = 5,
     put = 6,
     OK = 8,
-    fim_tx = 9,
+    fim_transmissao = 9,
     inicializacao = 10,
-    fim_transmissao = 11,
+    mostrar_tela = 12,
     dados_arquivo = 13,
     tamanho_arquivo = 14,
-    mostrar_tela = 15
+    texto_ls = 15
 };
 
 struct pacote
