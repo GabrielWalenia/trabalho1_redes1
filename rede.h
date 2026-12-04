@@ -16,7 +16,7 @@ int envia_mensagem(int soquete, unsigned char *origem,
     unsigned char *tipo, unsigned char *dados);
 
 // recebe a mensagem no soquete s
-int recebe_mensagem(int soquete, int timeoutMillis, char *buffer, int tamanho_buffer);
+int recebe_mensagem(int soquete, int timeoutMillis, unsigned char *buffer, int tamanho_buffer);
 
 // Le e decodifica a mensagem
 int le_mensagem(unsigned char *mensagem);

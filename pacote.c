@@ -54,7 +54,7 @@ static inline uint16_t tam_campo_dados(uint16_t tamanho)
     return tamanho < TAM_DADOS_MIN ? TAM_DADOS_MIN : tamanho;
 }
 
-void empacotar(struct pacote *p, char *conteudo, uint16_t tamanho_dados,
+void empacotar(struct pacote *p, unsigned char *conteudo, uint16_t tamanho_dados,
                uint16_t sequencia, uint16_t tipo)
 {
     if (tamanho_dados > TAM_DADOS_MAX)
@@ -107,7 +107,7 @@ int desempacotar(struct pacote *p, unsigned char *conteudo, unsigned short *buff
     return NOERROR;
 }
 
-ssize_t envia_ethernet(int socket, char *buffer, uint16_t buffer_size,
+ssize_t envia_ethernet(int socket, unsigned char *buffer, uint16_t buffer_size,
                        uint16_t sequencia, uint16_t tipo)
 {
     struct pacote p;
@@ -129,7 +129,7 @@ int recebe_ethernet(int socket, unsigned char *buffer, unsigned short *buffer_si
     unsigned char stuffed_pacote[2 * sizeof(struct pacote)] = {0};
     struct pacote p = {0};
 
-    ssize_t bytes_lidos = recebe_mensagem(socket, timeout, (char *)stuffed_pacote,
+    ssize_t bytes_lidos = recebe_mensagem(socket, timeout, (unsigned char *)stuffed_pacote,
                                           sizeof(stuffed_pacote));
 
     if (bytes_lidos <= 0)

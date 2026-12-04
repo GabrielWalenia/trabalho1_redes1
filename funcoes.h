@@ -13,6 +13,9 @@ char *func_CD(char *caminho, char *buf, size_t tamanho);
 // Escreve na tela o conteúdo de um diretorio. Retorna -1 em caso de erro.
 int func_LS(const char *caminho, char *buf, size_t tamanho);
 
+// func_LS com opção de flags.
+int func_LSF(const char *caminho, int flag_a, int flag_l);
+
 int print_dir_atual(char *dir, int tamanho);
 
 // Mudar os parãmetros se necessario.

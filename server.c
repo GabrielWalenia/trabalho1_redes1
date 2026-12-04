@@ -9,7 +9,7 @@
 #include "pacote.h"
 #include "funcoes.h"
 
-int inicia_conexao(int meu_socket, char *buf, uint16_t *tamanho_recebido,
+int inicia_conexao(int meu_socket, unsigned char *buf, uint16_t *tamanho_recebido,
                    uint8_t *sequencia, uint8_t *tipo)
 {
 
@@ -20,7 +20,7 @@ int inicia_conexao(int meu_socket, char *buf, uint16_t *tamanho_recebido,
     do
     {
         recebido = recebe_ethernet(meu_socket, buf, tamanho_recebido, sequencia, tipo, TIMEOUT);
-        printf("%d\n", recebido);
+        // printf("%ld\n", recebido);
         if (recebido == ERROR)
         {
             fprintf(stderr, "ERRO AO ENVIAR PACOTE DE INICIALIZACAO\n");
@@ -53,14 +53,18 @@ int inicia_conexao(int meu_socket, char *buf, uint16_t *tamanho_recebido,
 
 int main(int argc, char *argv[])
 {
-    int meu_socket = cria_raw_socket("veth1");
+    if (argc < 2)
+    {
+        printf("Uso: sudo ./client <interface-de-rede>");
+    }
+    int meu_socket = cria_raw_socket(argv[1]);
 
     uint16_t tamanho;
     uint8_t sequencia = 0;
     uint8_t tipo;
 
-    char dados[TAM_DADOS_MAX] = {0};
-    char buf[TAM_DADOS_MAX] = {0};
+    unsigned char dados[TAM_DADOS_MAX] = {0};
+    unsigned char buf[TAM_DADOS_MAX] = {0};
     char nome_arquivo[TAM_DADOS_MAX];
     char *ret;
     long tam = 0;
@@ -83,16 +87,16 @@ int main(int argc, char *argv[])
         {
         case cd:
 
-            printf("Dados: %s\n", dados);
-            ret = func_CD(dados, buf, sizeof(buf));
+            // printf("Dados: %s\n", dados);
+            ret = func_CD((char *)dados, (char *)buf, sizeof(buf));
             if (ret != NULL)
             {
                 printf("Diretorio alterado: %s\n", ret);
 
                 memset(dados, 0, sizeof(dados));
-                snprintf(dados, sizeof(dados), "%s", ret);
+                snprintf((char *)dados, sizeof(dados), "%s", ret);
 
-                envia_ethernet(meu_socket, dados, strlen(dados) + 1, sequencia, OK);
+                envia_ethernet(meu_socket, dados, strlen((char *)dados) + 1, sequencia, OK);
             }
             else
             {
@@ -104,21 +108,21 @@ int main(int argc, char *argv[])
 
             DIR *diretorio;
             struct dirent *entrada;
-            char *param = strtok(dados, " ");
-            bool l_flag = false;
-            bool a_flag = false;
+            // char *param = strtok((char *)dados, " ");
+            // bool l_flag = false;
+            // bool a_flag = false;
 
-            if (param != NULL)
-            {
-                if (strcmp(param, "-l") == 0)
-                {
-                    l_flag = true;
-                }
-                if (strcmp(param, "-a") == 0)
-                {
-                    a_flag = true;
-                }
-            }
+            // if (param != NULL)
+            // {
+            //     if (strcmp(param, "-l") == 0)
+            //     {
+            //         l_flag = true;
+            //     }
+            //     if (strcmp(param, "-a") == 0)
+            //     {
+            //         a_flag = true;
+            //     }
+            // }
 
             buf[0] = '\0';
 
@@ -138,10 +142,11 @@ int main(int argc, char *argv[])
 
                 memset(dados, 0, sizeof(dados));
 
-                snprintf(dados, sizeof(dados), "%s", entrada->d_name);
+                // snprintf((char *)dados, sizeof(dados), "%s", entrada->d_name);
+                memcpy((char *)dados, entrada->d_name, sizeof(dados));
                 envia_ethernet(meu_socket,
                                dados,
-                               strlen(dados) + 1,
+                               strlen((char *)dados) + 1,
                                i,
                                texto_ls);
                 recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
@@ -213,9 +218,9 @@ int main(int argc, char *argv[])
 
         case get:
 
-            memcpy(nome_arquivo, dados, strlen(dados));
+            memcpy(nome_arquivo, dados, strlen((char *)dados));
 
-            tam = retorna_tamanho(dados);
+            tam = retorna_tamanho((char *)dados);
 
             memset(dados, 0, sizeof(dados));
 
@@ -288,17 +293,16 @@ int main(int argc, char *argv[])
 
             memset(dados, 0, sizeof(dados));
 
-            if (print_dir_atual(dados, sizeof(dados)) == ERROR)
+            if (print_dir_atual((char *)dados, sizeof(dados)) == ERROR)
             {
                 envia_ethernet(meu_socket, dados, 0, sequencia, NACK);
                 break;
             }
 
-            printf("Caminho atual: %s\n", dados);
+            // printf("Caminho atual: %s\n", dados);
 
-            envia_ethernet(meu_socket, dados, strlen(dados) + 1, sequencia, OK);
+            envia_ethernet(meu_socket, dados, strlen((char *)dados) + 1, sequencia, OK);
         }
-
     } while (1);
 
     envia_ethernet(meu_socket, dados, 0, 0, fim_transmissao);

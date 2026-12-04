@@ -48,22 +48,21 @@ int inicia_conexão(int meu_socket, unsigned char *buf, uint16_t *tamanho_recebi
 int main(int argc, char *argv[])
 {
 
-    FILE *aux;
-    char caminho_arquivo[100] = "./recebidos/";
+    if (argc < 2)
+    {
+        printf("Uso: sudo ./client <interface-de-rede>");
+    }
+
     uint16_t tamanho_recebido;
     uint8_t sequencia, tipo;
 
     // Para o timeout
     ssize_t recebido;
-    ssize_t enviado;
     int tentativas = 0;
-
-    // ssize_t enviado;
-    int recebeu_dados = 0;
 
     unsigned char buf[TAM_DADOS_MAX];
 
-    int meu_socket = cria_raw_socket("veth2");
+    int meu_socket = cria_raw_socket(argv[1]);
 
     if (inicia_conexão(meu_socket, buf, &tamanho_recebido, &sequencia, &tipo) == ERROR)
     {
@@ -74,8 +73,6 @@ int main(int argc, char *argv[])
     char entrada[256];
     char *comando;
     char *argumento;
-
-    long tam;
 
     uint16_t tamanho;
 
@@ -118,47 +115,9 @@ int main(int argc, char *argv[])
             printf("USO:\ncd <diretorio>\nls\nget\nput\nlcd\nlls");
         }
 
-        // else if (strcmp(comando, "ls") == 0)
-        // {
-        //     const char *parametros = (argumento != NULL) ? argumento : "";
-
-        //     memset(buf, 0, sizeof(buf));
-        //     do
-        //     {
-        //         envia_ethernet(
-        //             meu_socket,
-        //             (char *)parametros,
-        //             strlen(parametros) + 1,
-        //             0,
-        //             ls);
-
-        //         // Acho que aqui tem um erro de lógica
-        //         do
-        //         {
-        //             recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
-        //             if (tipo != NACK && tipo != ERRO)
-        //             {
-        //                 printf("%s\n", buf);
-        //                 envia_ethernet(meu_socket, buf, 0, 0, ACK);
-        //             }
-        //             else
-        //                 envia_ethernet(meu_socket, buf, 0, 0, NACK);
-        //         } while (tipo != fim_transmissao);
-
-        //         if (tentativas >= TENTATIVAS)
-        //         {
-        //             fprintf(stderr, "ERRO AO EXECUTAR O COMANDO, NUMERO DE TENTATIVAS EXCEDIDO\n");
-
-        //             exit(-1);
-        //         }
-        //         tentativas++;
-        //         printf("Timeout atingido - tentativa %d", tentativas);
-        //     } while (recebido == ERROR);
-        // }
-
         else if (strcmp(comando, "ls") == 0)
         {
-            const char *parametros = (argumento != NULL) ? argumento : "";
+            char *parametros = (argumento != NULL) ? argumento : "";
 
             tentativas = 0;
             int concluido = 0;
@@ -169,7 +128,7 @@ int main(int argc, char *argv[])
 
                 envia_ethernet(
                     meu_socket,
-                    (char *)parametros,
+                    (unsigned char *)parametros,
                     strlen(parametros) + 1,
                     0,
                     ls);
@@ -241,7 +200,7 @@ int main(int argc, char *argv[])
             {
                 envia_ethernet(
                     meu_socket,
-                    argumento,
+                    (unsigned char *)argumento,
                     strlen(argumento) + 1,
                     0,
                     cd);
@@ -280,375 +239,95 @@ int main(int argc, char *argv[])
             } while (recebido == ERROR);
         }
 
-        // else if (strcmp(comando, "get") == 0)
-        // {
-
-        //     if (argumento == NULL || strlen(argumento) == 0)
-        //     {
-        //         printf("Uso: get <arquivo>\n");
-        //         continue;
-        //     }
-        //     memset(buf, 0, sizeof(buf));
-        //     do
-        //     {
-        //         envia_ethernet(
-        //             meu_socket,
-        //             argumento,
-        //             strlen(argumento) + 1,
-        //             0,
-        //             get);
-        //         recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
-
-        //         if (tipo == NACK)
-        //         {
-        //             printf("%d\n", tipo);
-        //             printf("ERRO\n");
-        //             continue;
-        //         }
-
-        //         if (tentativas >= TENTATIVAS)
-        //         {
-        //             fprintf(stderr, "ERRO AO EXECUTAR O COMANDO, NUMERO DE TENTATIVAS EXCEDIDO\n");
-
-        //             exit(-1);
-        //         }
-        //         tentativas++;
-        //         printf("Timeout atingido - tentativa %d", tentativas);
-
-        //     } while (recebido == ERROR);
-
-        //     // depois que passou daqui as tentativas ficam igual a zero
-        //     tentativas = 0;
-
-        //     long tam_arquivo = 0;
-        //     memcpy(&tam_arquivo, buf, sizeof(tam_arquivo));
-
-        //     printf("Tamanho do arquivo: %ld bytes\n", tam_arquivo);
-        //     envia_ethernet(meu_socket, buf, 0, 0, OK);
-
-        //     FILE *arquivo = fopen(argumento, "wb");
-
-        //     if (arquivo == NULL)
-        //     {
-        //         perror("Erro ao criar arquivo");
-        //         return -1;
-        //     }
-
-        //     // fseek(arquivo, 0, SEEK_SET);
-        //     // while (!feof(documento))
-        //     // {
-        //     //     bytes = fread(buffer, 1, BUFFER_SIZE, documento);
-        //     //     fwrite(buffer, 1, bytes, biblioteca);
-        //     // }
-        //     fseek(arquivo, 0, SEEK_SET);
-        //     do
-        //     {
-        //         while (tipo != fim_transmissao)
-        //         {
-        //             recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
-        //             if (tipo != NACK || tipo != ERRO)
-        //             {
-        //                 fwrite(buf, tamanho, 1, arquivo);
-        //                 envia_ethernet(meu_socket, buf, 0, 0, ACK);
-        //             }
-        //             else
-        //                 envia_ethernet(meu_socket, buf, 0, 0, NACK);
-        //             // bytes = fread(buffer, 1, BUFFER_SIZE, documento);
-        //             //     fwrite(buffer, 1, bytes, biblioteca);
-        //         }
-
-        //         if (tentativas >= TENTATIVAS)
-        //         {
-        //             fprintf(stderr, "ERRO AO EXECUTAR O COMANDO, NUMERO DE TENTATIVAS EXCEDIDO\n");
-
-        //             exit(-1);
-        //         }
-        //         tentativas++;
-        //         printf("Timeout atingido - tentativa %d", tentativas);
-        //     } while (recebido == ERROR);
-        // }
-
         else if (strcmp(comando, "get") == 0)
         {
+            memset(buf, 0, sizeof(buf));
             if (argumento == NULL || strlen(argumento) == 0)
             {
                 printf("Uso: get <arquivo>\n");
                 continue;
             }
 
-            long tam_arquivo = 0;
-            int sucesso = 0;
-            tentativas = 0;
+            memset(buf, 0, sizeof(buf));
 
-            // ETAPA 1: Solicitar o arquivo e receber seu tamanho
-            while (tentativas < TENTATIVAS)
+            do
             {
-                memset(buf, 0, sizeof(buf));
-
                 envia_ethernet(
                     meu_socket,
-                    argumento,
+                    (unsigned char *)argumento,
                     strlen(argumento) + 1,
                     0,
                     get);
+                recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
 
-                recebido = recebe_ethernet(
-                    meu_socket,
-                    buf,
-                    &tamanho,
-                    &sequencia,
-                    &tipo,
-                    TIMEOUT);
+                if (tipo == NACK)
+                {
+                    printf("%d\n", tipo);
+                    printf("ERRO\n");
+                    continue;
+                }
 
                 if (recebido == ERROR)
                 {
                     tentativas++;
-                    printf("Timeout - tentativa %d\n", tentativas);
-                    continue;
+                    printf("Timeout atingido - tentativa %d\n", tentativas);
                 }
-
-                if (tipo == NACK || tipo == ERRO)
+                if (tentativas >= TENTATIVAS)
                 {
-                    printf("Erro: arquivo não encontrado ou solicitação recusada.\n");
-                    break;
+                    fprintf(stderr, "ERRO AO EXECUTAR O COMANDO, NUMERO DE TENTATIVAS EXCEDIDO\n");
+
+                    exit(-1);
                 }
+            } while (recebido == ERROR);
 
-                if (tipo != tamanho_arquivo || tamanho != sizeof(tam_arquivo))
-                {
-                    printf("Resposta inválida do servidor.\n");
-                    break;
-                }
+            tentativas = 0;
+            // tentativas++;
+            //  printf("Timeout atingido - tentativa %d", tentativas);
 
-                memcpy(&tam_arquivo, buf, sizeof(tam_arquivo));
+            long tam_arquivo = 0;
 
-                sucesso = 1;
-                break;
-            }
-
-            if (!sucesso)
-            {
-                fprintf(stderr, "Não foi possível obter o tamanho do arquivo.\n");
-                continue;
-            }
+            memcpy(&tam_arquivo, buf, sizeof(tam_arquivo));
 
             printf("Tamanho do arquivo: %ld bytes\n", tam_arquivo);
 
-            // Abre o arquivo antes de autorizar a transmissão
+            envia_ethernet(meu_socket, buf, 0, 0, OK);
+
             FILE *arquivo = fopen(argumento, "wb");
 
             if (arquivo == NULL)
             {
                 perror("Erro ao criar arquivo");
-                envia_ethernet(meu_socket, buf, 0, sequencia, NACK);
-                continue;
+                return -1;
             }
 
-            // Autoriza o servidor a iniciar a transmissão
-            envia_ethernet(meu_socket, buf, 0, sequencia, OK);
-
-            // ETAPA 2: Receber os dados do arquivo
-            tentativas = 0;
-
-            int finalizado = 0;
-            int erro_transferencia = 0;
-            long bytes_recebidos = 0;
-
-            while (!finalizado && !erro_transferencia)
+            fseek(arquivo, 0, SEEK_SET);
+            while (tipo != fim_transmissao)
             {
-                memset(buf, 0, sizeof(buf));
-
-                recebido = recebe_ethernet(
-                    meu_socket,
-                    buf,
-                    &tamanho,
-                    &sequencia,
-                    &tipo,
-                    TIMEOUT);
-
-                // Timeout: solicita retransmissão do pacote esperado
-                if (recebido == ERROR)
+                do
                 {
-                    tentativas++;
+                    recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+                    if (tipo != NACK && tipo != ERRO)
+                    {
+                        fwrite(buf, tamanho, 1, arquivo);
+                        envia_ethernet(meu_socket, buf, 0, 0, ACK);
+                    }
+                    else
+                        envia_ethernet(meu_socket, buf, 0, 0, NACK);
 
+                    if (recebido == ERROR)
+                    {
+                        tentativas++;
+                        printf("Timeout atingido - tentativa %d\n", tentativas);
+                    }
                     if (tentativas >= TENTATIVAS)
                     {
-                        fprintf(stderr, "Número de tentativas excedido.\n");
-                        erro_transferencia = 1;
-                        break;
+                        fprintf(stderr, "ERRO AO EXECUTAR O COMANDO, NUMERO DE TENTATIVAS EXCEDIDO\n");
+
+                        exit(-1);
                     }
-
-                    printf("Timeout - tentativa %d\n", tentativas);
-
-                    envia_ethernet(
-                        meu_socket,
-                        buf,
-                        0,
-                        sequencia,
-                        NACK);
-
-                    continue;
-                }
-
-                // Pacote de erro enviado pelo servidor
-                if (tipo == ERRO || tipo == NACK)
-                {
-                    printf("Erro durante a transferência.\n");
-                    erro_transferencia = 1;
-                    break;
-                }
-
-                // Fim da transmissão
-                if (tipo == fim_transmissao)
-                {
-                    finalizado = 1;
-                    break;
-                }
-
-                // Recebimento de um bloco de dados
-                if (tipo == dados_arquivo)
-                {
-                    if (tamanho > sizeof(buf))
-                    {
-                        printf("Pacote maior que o buffer disponível.\n");
-                        erro_transferencia = 1;
-                        break;
-                    }
-
-                    size_t gravados = fwrite(buf, 1, tamanho, arquivo);
-
-                    if (gravados != tamanho)
-                    {
-                        perror("Erro ao gravar arquivo");
-                        erro_transferencia = 1;
-                        break;
-                    }
-
-                    bytes_recebidos += gravados;
-
-                    envia_ethernet(
-                        meu_socket,
-                        buf,
-                        0,
-                        sequencia,
-                        ACK);
-
-                    // Reinicia o contador após receber um pacote corretamente
-                    tentativas = 0;
-                }
+                } while (recebido == ERROR);
             }
-
-            fclose(arquivo);
-
-            if (finalizado && bytes_recebidos == tam_arquivo)
-            {
-                printf("Arquivo recebido com sucesso!\n");
-            }
-            else
-            {
-                fprintf(stderr,
-                        "Transferência incompleta: %ld de %ld bytes recebidos.\n",
-                        bytes_recebidos,
-                        tam_arquivo);
-            }
-
-            tentativas = 0;
         }
-
-        // else if (strcmp(comando, "put") == 0)
-        // {
-        //     if (argumento == NULL || strlen(argumento) == 0)
-        //     {
-        //         printf("Uso: put <arquivo>\n");
-        //         continue;
-        //     }
-        //     memset(buf, 0, sizeof(buf));
-
-        //     do
-        //     {
-        //         envia_ethernet(
-        //             meu_socket,
-        //             argumento,
-        //             strlen(argumento) + 1,
-        //             0,
-        //             put);
-        //         recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
-
-        //         if (tipo != OK)
-        //         {
-        //             printf("ERRO\n");
-        //             continue;
-        //         }
-
-        //         if (tentativas >= TENTATIVAS)
-        //         {
-        //             fprintf(stderr, "ERRO AO EXECUTAR O COMANDO, NUMERO DE TENTATIVAS EXCEDIDO\n");
-
-        //             exit(-1);
-        //         }
-        //         tentativas++;
-        //     } while (recebido == ERROR);
-        //     tam = retorna_tamanho(argumento);
-
-        //     tentativas = 0;
-
-        //     memcpy(buf, &tam, sizeof(tam));
-
-        //     do
-        //     {
-        //         envia_ethernet(
-        //             meu_socket,
-        //             buf,
-        //             sizeof(tam),
-        //             sequencia,
-        //             tamanho_arquivo);
-
-        //         recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, 0);
-
-        //         if (tipo == OK)
-        //         {
-        //             FILE *arquivo = fopen(argumento, "rb");
-
-        //             if (arquivo == NULL)
-        //             {
-        //                 perror("Erro ao abrir arquivo");
-        //                 envia_ethernet(meu_socket, buf, 0, sequencia, NACK);
-        //                 break;
-        //             }
-
-        //             unsigned char buffer[117];
-        //             unsigned char i = 0;
-        //             size_t bytes_lidos;
-
-        //             while ((bytes_lidos = fread(buffer, 1, sizeof(buffer), arquivo)) > 0)
-        //             {
-        //                 if (i >= 16)
-        //                     i = 0;
-
-        //                 // Envia dados ou não?
-        //                 if (feof(arquivo))
-        //                 {
-        //                     envia_ethernet(meu_socket, buf, 0, 0, fim_transmissao);
-        //                     // recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
-        //                 }
-
-        //                 envia_ethernet(meu_socket, buffer, sizeof(buffer), i, dados_arquivo);
-        //                 recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, 0);
-        //                 if (tipo == NACK)
-        //                 {
-        //                     fseek(arquivo, -bytes_lidos, SEEK_CUR);
-        //                 }
-        //                 else
-        //                 {
-        //                     i++;
-        //                 }
-        //             }
-        //         }
-        //         else
-        //         {
-        //             printf("ERRO\n");
-        //         }
-        //     } while (recebido == ERROR);
-        // }
 
         else if (strcmp(comando, "put") == 0)
         {
@@ -658,211 +337,94 @@ int main(int argc, char *argv[])
                 continue;
             }
 
-            tentativas = 0;
-            int sucesso = 1;
-
-            long tam = retorna_tamanho(argumento);
-
-            if (tam < 0)
-            {
-                printf("Não foi possível obter o tamanho do arquivo.\n");
-                continue;
-            }
-
-            FILE *arquivo = fopen(argumento, "rb");
-
-            if (arquivo == NULL)
-            {
-                perror("Erro ao abrir arquivo");
-                continue;
-            }
-
             memset(buf, 0, sizeof(buf));
 
-            int autorizado = 0;
-
-            while (tentativas < TENTATIVAS)
+            do
             {
-                envia_ethernet(
-                    meu_socket,
-                    argumento,
-                    strlen(argumento) + 1,
-                    0,
-                    put);
-
-                recebido = recebe_ethernet(
-                    meu_socket,
-                    buf,
-                    &tamanho,
-                    &sequencia,
-                    &tipo,
-                    TIMEOUT);
-
+                envia_ethernet(meu_socket,
+                               (unsigned char *)argumento,
+                               strlen(argumento) + 1,
+                               0,
+                               put);
+                recebido = recebe_ethernet(meu_socket,
+                                           buf,
+                                           &tamanho,
+                                           &sequencia,
+                                           &tipo,
+                                           TIMEOUT);
                 if (recebido == ERROR)
                 {
+                    printf("Timeout excedido - tentativa %d", tentativas);
                     tentativas++;
-                    printf("Timeout - tentativa %d\n", tentativas);
-                    continue;
                 }
 
-                if (tipo == OK)
+                if (tentativas >= TENTATIVAS)
                 {
-                    autorizado = 1;
-                    break;
+                    fprintf(stderr, "Erro ao executar o comando, Número de tentativas excedido!\n");
                 }
 
-                if (tipo == NACK || tipo == ERRO)
-                {
-                    printf("Servidor recusou a solicitação.\n");
-                    sucesso = 0;
-                    break;
-                }
-            }
-
-            if (!autorizado)
-            {
-                if (sucesso)
-                    printf("Número de tentativas excedido.\n");
-
-                fclose(arquivo);
-                continue;
-            }
+            } while (recebido == ERROR);
 
             tentativas = 0;
-            int tamanho_aceito = 0;
 
+            int tam = retorna_tamanho(argumento);
+
+            memset(buf, 0, sizeof(buf));
             memcpy(buf, &tam, sizeof(tam));
 
-            while (tentativas < TENTATIVAS)
+            do
             {
-                envia_ethernet(
-                    meu_socket,
-                    buf,
-                    sizeof(tam),
-                    0,
-                    tamanho_arquivo);
+                envia_ethernet(meu_socket, buf, sizeof(tam), 0, tamanho_arquivo);
+                recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
 
-                recebido = recebe_ethernet(
-                    meu_socket,
-                    buf,
-                    &tamanho,
-                    &sequencia,
-                    &tipo,
-                    TIMEOUT);
+            } while (recebido == ERROR);
 
-                if (recebido == ERROR)
+            if (tipo == OK)
+            {
+                FILE *arquivo = fopen(argumento, "rb");
+
+                if (arquivo == NULL)
                 {
-                    tentativas++;
-                    printf("Timeout - tentativa %d\n", tentativas);
-                    continue;
+                    perror("Erro ao abrir arquivo");
+                    exit(1);
                 }
 
-                if (tipo == OK)
+                unsigned char i = 0;
+                unsigned char buffer[TAM_DADOS_MAX];
+                size_t bytes_lidos;
+
+                while ((bytes_lidos = fread(buffer, 1, sizeof(buffer), arquivo)) > 0)
                 {
-                    tamanho_aceito = 1;
-                    break;
-                }
-
-                if (tipo == NACK || tipo == ERRO)
-                {
-                    printf("Servidor recusou o tamanho do arquivo.\n");
-                    sucesso = 0;
-                    break;
-                }
-            }
-
-            if (!tamanho_aceito)
-            {
-                if (sucesso)
-                    printf("Número de tentativas excedido.\n");
-
-                fclose(arquivo);
-                continue;
-            }
-
-            tentativas = 0;
-
-            unsigned char buffer[117];
-            unsigned char seq = 0;
-            size_t bytes_lidos;
-
-            while ((bytes_lidos = fread(buffer, 1, sizeof(buffer), arquivo)) > 0)
-            {
-                int confirmado = 0;
-                tentativas = 0;
-
-                while (tentativas < TENTATIVAS)
-                {
-                    envia_ethernet(
-                        meu_socket,
-                        buffer,
-                        bytes_lidos,
-                        seq,
-                        dados_arquivo);
-
-                    recebido = recebe_ethernet(
-                        meu_socket,
-                        buf,
-                        &tamanho,
-                        &sequencia,
-                        &tipo,
-                        TIMEOUT);
-
-                    if (recebido == ERROR)
+                    if (i >= 16)
                     {
-                        tentativas++;
-                        printf("Timeout - tentativa %d (sequência %d)\n",
-                               tentativas, seq);
-                        continue;
+                        i = 0;
                     }
 
-                    if (tipo == ACK && sequencia == seq)
+                    if (feof(arquivo))
                     {
-                        confirmado = 1;
-                        break;
+                        envia_ethernet(meu_socket, buf, 0, 0, fim_transmissao);
                     }
 
-                    if (tipo == NACK)
+                    do
                     {
-                        tentativas++;
-                        printf("NACK recebido - retransmitindo sequência %d\n", seq);
-                        continue;
-                    }
-
-                    if (tipo == ERRO)
-                    {
-                        printf("Erro informado pelo servidor.\n");
-                        sucesso = 0;
-                        break;
-                    }
+                        envia_ethernet(meu_socket, buffer, sizeof(buffer), i, dados_arquivo);
+                        recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
+                        if (tipo == NACK)
+                        {
+                            fseek(arquivo, -bytes_lidos, SEEK_CUR);
+                        }
+                        else
+                        {
+                            i++;
+                        }
+                    } while (recebido == ERROR);
                 }
-
-                if (!confirmado)
-                {
-                    if (sucesso)
-                        printf("Número de tentativas excedido.\n");
-
-                    sucesso = 0;
-                    break;
-                }
-
-                seq = (seq + 1) % 16;
             }
-
-            if (sucesso)
+            else
             {
-                envia_ethernet(
-                    meu_socket,
-                    buf,
-                    0,
-                    seq,
-                    fim_transmissao);
-
-                printf("Arquivo enviado com sucesso!\n");
+                perror("Erro na execução!\n");
+                exit(1);
             }
-
-            fclose(arquivo);
-            tentativas = 0;
         }
 
         else if (strcmp(comando, "cwd") == 0)

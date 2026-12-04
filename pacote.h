@@ -52,7 +52,7 @@ struct pacote
 //                  unsigned short tamanho, unsigned char *sequencia,
 //                  unsigned char *tipo, unsigned char *dados);
 
-void empacotar(struct pacote *p, char *conteudo, uint16_t tamanho_dados,
+void empacotar(struct pacote *p, unsigned char *conteudo, uint16_t tamanho_dados,
                uint16_t sequencia, uint16_t tipo);
 
 int desempacotar(struct pacote *p, unsigned char *conteudo, unsigned short *buffer_size,
@@ -61,6 +61,6 @@ int desempacotar(struct pacote *p, unsigned char *conteudo, unsigned short *buff
 int recebe_ethernet(int socket, unsigned char *buffer, unsigned short *buffer_size,
                     unsigned char *sequencia, unsigned char *tipo, int timeout);
 
-ssize_t envia_ethernet(int socket, char *buffer, uint16_t buffer_size,
+ssize_t envia_ethernet(int socket, unsigned char *buffer, uint16_t buffer_size,
                        uint16_t sequencia, uint16_t tipo);
 #endif

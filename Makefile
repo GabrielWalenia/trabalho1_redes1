@@ -11,12 +11,12 @@ all: servidor cliente
 
 # Compilação do Servidor
 # Ele depende do servidor.c e do objeto da biblioteca ethernet
-servidor: server.c $(LIBS_OBJ)
-	$(CC) $(CFLAGS) server.c $(LIBS_OBJ) -o server
+server: server.c rede.o pacote.o funcoes.o
+	$(CC) $(CFLAGS) server.c rede.o pacote.o funcoes.o -o server
 
 # Compilação do Cliente
-cliente: client.c $(LIBS_OBJ)
-	$(CC) $(CFLAGS) client.c $(LIBS_OBJ) -o client
+client: client.c rede.o pacote.o funcoes.o
+	$(CC) $(CFLAGS) client.c rede.o pacote.o funcoes.o -o client
 
 rede:
 	$(CC) $(CFLAGS) -c rede.c -o rede.o

@@ -29,7 +29,7 @@ long long timestamp()
     return tp.tv_sec * 1000 + tp.tv_usec / 1000;
 }
 
-int protocolo_e_valido(char *buffer, int tamanho_buffer)
+int protocolo_e_valido(unsigned char *buffer, int tamanho_buffer)
 {
     if (tamanho_buffer <= 0)
     {
@@ -97,7 +97,7 @@ int cria_raw_socket(char *nome_interface_rede)
 // }
 
 // recebe a mensagem no soquete com timeout no buffer com o tamanho
-int recebe_mensagem(int soquete, int timeoutMillis, char *buffer, int tamanho_buffer)
+int recebe_mensagem(int soquete, int timeoutMillis, unsigned char *buffer, int tamanho_buffer)
 {
     long long comeco = timestamp();
     struct timeval timeout = {.tv_sec = timeoutMillis / 1000, .tv_usec = (timeoutMillis % 1000) * 1000};
