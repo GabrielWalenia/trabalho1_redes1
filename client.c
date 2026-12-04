@@ -241,14 +241,12 @@ int main(int argc, char *argv[])
 
         else if (strcmp(comando, "get") == 0)
         {
-            memset(buf, 0, sizeof(buf));
+            memset(buf, 0, TAM_DADOS_MAX);
             if (argumento == NULL || strlen(argumento) == 0)
             {
                 printf("Uso: get <arquivo>\n");
                 continue;
             }
-
-            memset(buf, 0, sizeof(buf));
 
             do
             {
@@ -258,6 +256,7 @@ int main(int argc, char *argv[])
                     strlen(argumento) + 1,
                     0,
                     get);
+                memset(buf, 0, TAM_DADOS_MAX);
                 recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
 
                 if (tipo == NACK)
@@ -305,20 +304,28 @@ int main(int argc, char *argv[])
             {
                 do
                 {
+                    memset(buf, 0, TAM_DADOS_MAX);
                     recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
-                    if (tipo != NACK && tipo != ERRO)
-                    {
-                        fwrite(buf, tamanho, 1, arquivo);
-                        envia_ethernet(meu_socket, buf, 0, 0, ACK);
-                    }
-                    else
-                        envia_ethernet(meu_socket, buf, 0, 0, NACK);
 
                     if (recebido == ERROR)
                     {
                         tentativas++;
                         printf("Timeout atingido - tentativa %d\n", tentativas);
                     }
+                    else if (tipo == dados_arquivo)
+                    {
+                        fwrite(buf, 1, tamanho, arquivo);
+                        envia_ethernet(meu_socket, buf, 0, sequencia, ACK);
+                    }
+                    else if (tipo == fim_transmissao)
+                    {
+                        break;
+                    }
+                    else
+                    {
+                        envia_ethernet(meu_socket, buf, 0, sequencia, NACK);
+                    }
+
                     if (tentativas >= TENTATIVAS)
                     {
                         fprintf(stderr, "ERRO AO EXECUTAR O COMANDO, NUMERO DE TENTATIVAS EXCEDIDO\n");
@@ -346,6 +353,7 @@ int main(int argc, char *argv[])
                                strlen(argumento) + 1,
                                0,
                                put);
+                memset(buf, 0, TAM_DADOS_MAX);
                 recebido = recebe_ethernet(meu_socket,
                                            buf,
                                            &tamanho,
@@ -367,14 +375,15 @@ int main(int argc, char *argv[])
 
             tentativas = 0;
 
-            int tam = retorna_tamanho(argumento);
+            long tam = retorna_tamanho(argumento);
 
-            memset(buf, 0, sizeof(buf));
+            memset(buf, 0, TAM_DADOS_MAX);
             memcpy(buf, &tam, sizeof(tam));
 
             do
             {
                 envia_ethernet(meu_socket, buf, sizeof(tam), 0, tamanho_arquivo);
+                memset(buf, 0, TAM_DADOS_MAX);
                 recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
 
             } while (recebido == ERROR);
@@ -400,14 +409,10 @@ int main(int argc, char *argv[])
                         i = 0;
                     }
 
-                    if (feof(arquivo))
-                    {
-                        envia_ethernet(meu_socket, buf, 0, 0, fim_transmissao);
-                    }
-
                     do
                     {
-                        envia_ethernet(meu_socket, buffer, sizeof(buffer), i, dados_arquivo);
+                        envia_ethernet(meu_socket, buffer, bytes_lidos, i, dados_arquivo);
+                        memset(buf, 0, TAM_DADOS_MAX);
                         recebido = recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
                         if (tipo == NACK)
                         {
@@ -419,6 +424,7 @@ int main(int argc, char *argv[])
                         }
                     } while (recebido == ERROR);
                 }
+                envia_ethernet(meu_socket, buf, 0, 0, fim_transmissao);
             }
             else
             {

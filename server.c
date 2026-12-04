@@ -77,6 +77,7 @@ int main(int argc, char *argv[])
 
     do
     {
+        memset(dados, 0, TAM_DADOS_MAX);
         recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
         if (tipo == fim_transmissao)
         {
@@ -149,6 +150,7 @@ int main(int argc, char *argv[])
                                strlen((char *)dados) + 1,
                                i,
                                texto_ls);
+                // memset(dados, 0, TAM_DADOS_MAX);
                 recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
                 if (tipo == NACK)
                 {
@@ -184,7 +186,7 @@ int main(int argc, char *argv[])
 
             long tam_arquivo = 0;
             memcpy(&tam_arquivo, dados, sizeof(tam_arquivo));
-            printf("Tamanho do arquivo: %ld bytes\n", tam_arquivo);
+            // printf("Tamanho do arquivo: %ld bytes\n", tam_arquivo);
 
             envia_ethernet(meu_socket, buf, 0, 0, OK);
             FILE *arquivo = fopen(nome_arquivo, "wb");
@@ -196,24 +198,39 @@ int main(int argc, char *argv[])
                 break;
             }
 
-            envia_ethernet(meu_socket, buf, 0, 0, ACK);
-
             fseek(arquivo, 0, SEEK_SET);
 
-            while (tipo != fim_transmissao)
+            while (1)
             {
                 // printf("Entrou aqui\n");
                 recebe_ethernet(meu_socket, buf, &tamanho, &sequencia, &tipo, TIMEOUT);
-                if (tipo != NACK && tipo != ERRO)
+                if (tipo == fim_transmissao)
+                {
+                    break;
+                }
+
+                if (tipo == dados_arquivo)
                 {
                     fwrite(buf, 1, tamanho, arquivo);
-                    envia_ethernet(meu_socket, buf, 0, 0, ACK);
+
+                    envia_ethernet(
+                        meu_socket,
+                        buf,
+                        0,
+                        sequencia,
+                        ACK);
                 }
                 else
-                    envia_ethernet(meu_socket, buf, 0, 0, NACK);
-                // bytes = fread(buffer, 1, BUFFER_SIZE, documento);
-                //     fwrite(buffer, 1, bytes, biblioteca);
+                {
+                    envia_ethernet(
+                        meu_socket,
+                        buf,
+                        0,
+                        sequencia,
+                        NACK);
+                }
             }
+            fclose(arquivo);
             break;
 
         case get:
@@ -222,7 +239,7 @@ int main(int argc, char *argv[])
 
             tam = retorna_tamanho((char *)dados);
 
-            memset(dados, 0, sizeof(dados));
+            memset(dados, 0, TAM_DADOS_MAX);
 
             if (tam < 0)
             {
@@ -239,7 +256,7 @@ int main(int argc, char *argv[])
                     sizeof(tam),
                     sequencia,
                     tamanho_arquivo);
-
+                memset(dados, 0, TAM_DADOS_MAX);
                 recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
 
                 if (tipo == OK)
@@ -262,14 +279,25 @@ int main(int argc, char *argv[])
                         if (i >= 16)
                             i = 0;
 
-                        // Envia dados ou não?
-                        if (feof(arquivo))
+                        if (bytes_lidos < sizeof(buffer))
                         {
-                            envia_ethernet(meu_socket, dados, 0, 0, fim_transmissao);
-                            // recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
+                            envia_ethernet(meu_socket, buffer, bytes_lidos, i, dados_arquivo);
+                            memset(dados, 0, TAM_DADOS_MAX);
+                            recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
+                            if (tipo == NACK)
+                            {
+                                fseek(arquivo, -bytes_lidos, SEEK_CUR);
+                                continue;
+                            }
+                            else
+                            {
+                                i++;
+                            }
+                            envia_ethernet(meu_socket, buffer, 0, 0, fim_transmissao);
+                            break;
                         }
 
-                        envia_ethernet(meu_socket, buffer, sizeof(buffer), i, dados_arquivo);
+                        envia_ethernet(meu_socket, buffer, bytes_lidos, i, dados_arquivo);
                         recebe_ethernet(meu_socket, dados, &tamanho, &sequencia, &tipo, 0);
                         if (tipo == NACK)
                         {
